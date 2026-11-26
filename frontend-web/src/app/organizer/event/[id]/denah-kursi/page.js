@@ -27,7 +27,7 @@ const API_ROOT = RAW_API_URL.replace(/\/+$/, "").replace(/\/api$/i, "");
 const API_BASE = `${API_ROOT}/api`;
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-[#112250] focus:ring-4 focus:ring-[#112250]/10";
+  "w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10 disabled:bg-slate-50";
 
 const initialSection = {
   ticket_category_id: "",
@@ -93,6 +93,59 @@ const getSeatStatus = (status) => {
   if (value === "booked" || value === "sold") return "booked";
   return "unavailable";
 };
+
+const SEAT_STYLES = {
+  available: {
+    body: "bg-gradient-to-b from-emerald-100 to-emerald-200 border-emerald-400 text-emerald-900",
+    backrest: "bg-emerald-400/70",
+    glow: "group-hover:shadow-emerald-300/60",
+    label: "Tersedia",
+  },
+  reserved: {
+    body: "bg-gradient-to-b from-amber-100 to-amber-200 border-amber-400 text-amber-900",
+    backrest: "bg-amber-400/70",
+    glow: "group-hover:shadow-amber-300/60",
+    label: "Dipesan",
+  },
+  booked: {
+    body: "bg-gradient-to-b from-slate-300 to-slate-400 border-slate-500 text-slate-700",
+    backrest: "bg-slate-500/70",
+    glow: "group-hover:shadow-slate-400/60",
+    label: "Terjual",
+  },
+  unavailable: {
+    body: "bg-gradient-to-b from-red-100 to-red-200 border-red-400 text-red-800",
+    backrest: "bg-red-400/70",
+    glow: "group-hover:shadow-red-300/60",
+    label: "Tidak tersedia",
+  },
+};
+
+function Seat({ seat, rowLabel }) {
+  const status = getSeatStatus(seat.status);
+  const styles = SEAT_STYLES[status] || SEAT_STYLES.unavailable;
+
+  return (
+    <div className="group relative">
+      <div
+        className={`relative flex h-9 w-9 flex-col items-center justify-end rounded-md border-2 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${styles.body} ${styles.glow}`}
+      >
+        <div
+          className={`absolute left-1 right-1 top-0.5 h-1.5 rounded-t-sm ${styles.backrest}`}
+        />
+        <span className="relative z-10 pb-1 text-[9px] font-black">
+          {seat.seat_number}
+        </span>
+      </div>
+
+      <div className="pointer-events-none absolute -top-10 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[10px] font-semibold text-white opacity-0 shadow-xl transition-opacity duration-150 group-hover:opacity-100">
+        {rowLabel}
+        {seat.seat_number} · {styles.label}
+        <span className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-slate-700 bg-slate-900" />
+      </div>
+    </div>
+  );
+}
 
 export default function DenahKursiPage() {
   const params = useParams();
@@ -293,85 +346,94 @@ export default function DenahKursiPage() {
     );
 
   return (
-    <div className="w-full min-w-0 space-y-6 pb-10 text-[#0F172A]">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-4">
-          <Link
-            href={`/organizer/event/${eventId}/tiket`}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
-          >
-            <ArrowLeft size={19} />
-          </Link>
+    <div className="w-full min-w-0 space-y-6 pb-10">
+      {/* HERO HEADER */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-b from-[#091626] via-[#10233D] to-[#193556] px-6 py-6 shadow-[0_10px_30px_rgba(7,18,35,0.35)] md:px-8 md:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
 
-          <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-[#495B7D]">
-              <span>Organizer</span>
-              <span>/</span>
-              <span>Events</span>
-              <span>/</span>
-              <span>Denah Kursi</span>
+        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="flex items-start gap-4">
+            <Link
+              href={`/organizer/event/${eventId}/tiket`}
+              className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/40 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/15"
+            >
+              <ArrowLeft size={18} />
+            </Link>
+
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9EB4D1]">
+                <span>Organizer</span>
+                <span className="text-[#5275A5]/60">/</span>
+                <span>Events</span>
+                <span className="text-[#5275A5]/60">/</span>
+                <span className="text-[#A9C7F7]">Denah Kursi</span>
+              </div>
+
+              <h1 className="text-[24px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[28px]">
+                Pengaturan Denah Kursi
+              </h1>
+
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9EB4D1]">
+                {event?.event_name || "Atur area dan tempat duduk event."}
+              </p>
             </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-[#0D1F42] sm:text-3xl">
-              Pengaturan Denah Kursi
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              {event?.event_name || "Atur area dan tempat duduk event."}
-            </p>
           </div>
-        </div>
 
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={loadData}
-            disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-            Refresh Data
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={loadData}
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#5275A5]/40 bg-white/10 px-4 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 disabled:opacity-50"
+            >
+              <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+              Refresh Data
+            </button>
 
-          <button
-            type="button"
-            onClick={openCreateForm}
-            disabled={loading || categories.length === 0}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0D1F42] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#23354D] disabled:opacity-50"
-          >
-            <Plus size={17} />
-            Tambah Area
-          </button>
+            <button
+              type="button"
+              onClick={openCreateForm}
+              disabled={loading || categories.length === 0}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] font-bold text-[#10233D] shadow-lg transition hover:bg-slate-100 disabled:opacity-50"
+            >
+              <Plus size={17} />
+              Tambah Area
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* NOTIFICATION */}
       {notification.message && (
         <div
-          className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium ${
+          className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-[12.5px] font-medium ${
             notification.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+              ? "border-[#5275A5]/30 bg-[#193556]/[0.06] text-[#10233D]"
               : notification.type === "info"
-              ? "border-blue-200 bg-blue-50 text-blue-700"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-slate-200 bg-slate-50 text-slate-700"
+              : "border-slate-300 bg-slate-100 text-slate-700"
           }`}
         >
           {notification.type === "success" ? (
-            <CheckCircle2 size={19} />
+            <CheckCircle2 size={18} className="text-[#294A78]" />
           ) : notification.type === "info" ? (
-            <Loader2 size={19} className="animate-spin" />
+            <Loader2 size={18} className="animate-spin" />
           ) : (
-            <AlertCircle size={19} />
+            <AlertCircle size={18} />
           )}
           <span className="flex-1">{notification.message}</span>
           <button
             type="button"
             onClick={() => setNotification({ type: "", message: "" })}
+            className="opacity-60 transition hover:opacity-100"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
       )}
 
+      {/* STATS */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
@@ -403,22 +465,24 @@ export default function DenahKursiPage() {
           return (
             <div
               key={item.label}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+              className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]"
             >
-              <div className="flex items-start justify-between gap-3">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#5275A5]/[0.08] blur-2xl" />
+
+              <div className="relative flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold text-slate-500">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
                     {item.label}
                   </p>
-                  <p className="mt-3 text-2xl font-bold tracking-tight text-[#0D1F42]">
+                  <p className="mt-3 text-2xl font-bold tracking-tight text-[#10233D]">
                     {item.value.toLocaleString("id-ID")}
                   </p>
                   <p className="mt-2 text-[11px] text-slate-400">
                     {item.desc}
                   </p>
                 </div>
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF2F7] text-[#23354D]">
-                  <Icon size={21} />
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78] shadow-sm">
+                  <Icon size={20} />
                 </div>
               </div>
             </div>
@@ -426,43 +490,55 @@ export default function DenahKursiPage() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-          Keterangan Kursi
-        </span>
-        {[
-          ["available", "Tersedia"],
-          ["reserved", "Dipesan"],
-          ["booked", "Terjual"],
-        ].map(([type, label]) => (
-          <div key={type} className="flex items-center gap-2">
-            <span
-              className={`h-4 w-4 rounded-md ${
-                type === "available"
-                  ? "border border-emerald-400 bg-emerald-100"
-                  : type === "reserved"
-                  ? "border border-amber-400 bg-amber-100"
-                  : "border border-slate-400 bg-slate-300"
-              }`}
-            />
-            <span className="text-xs font-medium text-slate-600">{label}</span>
-          </div>
-        ))}
+      {/* LEGEND */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="flex flex-wrap items-center gap-5">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Keterangan Kursi
+          </span>
+          {[
+            ["available", "Tersedia"],
+            ["reserved", "Dipesan"],
+            ["booked", "Terjual"],
+          ].map(([type, label]) => {
+            const styles = SEAT_STYLES[type];
+            return (
+              <div key={type} className="flex items-center gap-2">
+                <div
+                  className={`relative flex h-5 w-5 items-end justify-center rounded-md border-2 shadow-sm ${styles.body}`}
+                >
+                  <div
+                    className={`absolute left-0.5 right-0.5 top-0 h-1 rounded-t-sm ${styles.backrest}`}
+                  />
+                </div>
+                <span className="text-xs font-medium text-slate-600">
+                  {label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
+      {/* MAIN GRID */}
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="space-y-5">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+            <div className="flex flex-col justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4 sm:flex-row sm:items-center sm:px-6">
               <div>
-                <h2 className="text-base font-bold text-[#0D1F42]">
+                <h2 className="text-base font-bold text-[#10233D]">
                   Visual Denah Kursi
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
                   Tampilan area dan posisi tempat duduk event.
                 </p>
               </div>
-              <span className="inline-flex rounded-full bg-[#EFF2F7] px-3 py-1.5 text-xs font-bold text-[#23354D]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5275A5]/20 bg-[#193556]/[0.06] px-3 py-1.5 text-[11px] font-bold text-[#294A78]">
+                <LayoutGrid size={13} />
                 {sections.length} Area
               </span>
             </div>
@@ -470,32 +546,35 @@ export default function DenahKursiPage() {
             <div className="p-5 sm:p-6">
               {loading ? (
                 <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-slate-400">
-                  <Loader2 size={30} className="animate-spin text-[#23354D]" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/30 bg-white shadow-sm">
+                    <Loader2 size={26} className="animate-spin text-[#294A78]" />
+                  </div>
                   <p className="text-sm">Memuat denah kursi...</p>
                 </div>
               ) : sections.length === 0 ? (
-                <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-5 text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm">
+                <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-5 text-center">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#5275A5]/20 bg-white text-[#294A78] shadow-sm">
                     <Armchair size={30} />
                   </div>
-                  <h3 className="mt-4 font-bold text-[#0D1F42]">
+                  <h3 className="mt-4 font-bold text-[#10233D]">
                     Belum Ada Area Kursi
                   </h3>
                   <p className="mt-2 max-w-sm text-sm text-slate-500">
-                    Tambahkan area terlebih dahulu dan hubungkan dengan kategori tiket event.
+                    Tambahkan area terlebih dahulu dan hubungkan dengan kategori
+                    tiket event.
                   </p>
                   <button
                     type="button"
                     onClick={openCreateForm}
                     disabled={categories.length === 0}
-                    className="mt-5 rounded-xl bg-[#0D1F42] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#23354D] disabled:opacity-50"
+                    className="mt-5 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-5 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(16,35,61,0.35)] transition hover:from-[#193556] hover:to-[#294A78] disabled:opacity-50"
                   >
                     Tambahkan Area Pertama
                   </button>
                 </div>
               ) : (
                 <div className="space-y-8">
-                  <div className="mx-auto max-w-lg rounded-xl border-2 border-[#8BA3C5]/30 bg-[#F0F3F8] py-3 text-center text-xs font-bold tracking-[0.3em] text-[#495B7D]">
+                  <div className="mx-auto max-w-lg rounded-xl border-2 border-[#5275A5]/40 bg-gradient-to-b from-[#193556] to-[#10233D] py-3 text-center text-[11px] font-bold tracking-[0.3em] text-white shadow-[0_6px_20px_rgba(16,35,61,0.35)]">
                     STAGE / PANGGUNG
                   </div>
 
@@ -514,13 +593,18 @@ export default function DenahKursiPage() {
                       a.localeCompare(b)
                     );
 
+                    const availableCount = seats.filter(
+                      (seat) => getSeatStatus(seat.status) === "available"
+                    ).length;
+                    const filledCount = seats.length - availableCount;
+
                     return (
                       <div
                         key={section.id}
-                        className={`rounded-2xl border-2 p-4 transition sm:p-5 ${
+                        className={`relative overflow-hidden rounded-2xl border p-4 transition sm:p-5 ${
                           selectedSection === section.id
-                            ? "border-[#0D1F42] bg-[#F0F3F8]/60"
-                            : "border-slate-200 bg-slate-50/50"
+                            ? "border-[#5275A5]/50 bg-gradient-to-br from-[#193556]/[0.04] to-white shadow-[0_4px_20px_rgba(16,35,61,0.08)]"
+                            : "border-slate-200 bg-gradient-to-br from-slate-50/60 to-white hover:border-[#5275A5]/30"
                         }`}
                       >
                         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -530,10 +614,10 @@ export default function DenahKursiPage() {
                             className="text-left"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="rounded-lg bg-[#0D1F42] px-2.5 py-1 text-xs font-bold text-white">
+                              <span className="rounded-lg bg-gradient-to-b from-[#10233D] to-[#193556] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
                                 {section.section_code}
                               </span>
-                              <h3 className="font-bold text-[#0D1F42]">
+                              <h3 className="font-bold text-[#10233D]">
                                 {section.section_name}
                               </h3>
                             </div>
@@ -544,18 +628,22 @@ export default function DenahKursiPage() {
                               · {seats.length} kursi
                             </p>
                           </button>
-                          <span className="text-sm font-bold text-[#0D1F42]">
+                          <span className="rounded-lg border border-slate-200 bg-white px-3 py-1 text-sm font-bold text-[#10233D] shadow-sm">
                             {formatRupiah(category?.price || section.price)}
                           </span>
                         </div>
 
-                        {String(section.seat_mode).toUpperCase() === "GENERAL" ? (
-                          <div className="rounded-xl border border-blue-200 bg-blue-50 p-6 text-center">
-                            <Users size={28} className="mx-auto text-blue-700" />
-                            <p className="mt-2 text-sm font-bold text-blue-900">
+                        {String(section.seat_mode).toUpperCase() ===
+                        "GENERAL" ? (
+                          <div className="rounded-xl border border-[#5275A5]/25 bg-[#193556]/[0.05] p-6 text-center">
+                            <Users
+                              size={28}
+                              className="mx-auto text-[#294A78]"
+                            />
+                            <p className="mt-2 text-sm font-bold text-[#10233D]">
                               General Admission
                             </p>
-                            <p className="mt-1 text-xs text-blue-700">
+                            <p className="mt-1 text-xs text-slate-500">
                               Area ini menggunakan tiket bebas tanpa nomor kursi.
                             </p>
                           </div>
@@ -565,41 +653,61 @@ export default function DenahKursiPage() {
                           </p>
                         ) : (
                           <div className="overflow-x-auto pb-2">
-                            <div className="mx-auto flex min-w-max flex-col items-center gap-3">
-                              {rows.map(([rowLabel, rowSeats]) => (
-                                <div key={rowLabel} className="flex items-center gap-3">
-                                  <span className="w-5 text-xs font-bold text-slate-400">
-                                    {rowLabel}
-                                  </span>
+                            <div className="mx-auto inline-flex min-w-max flex-col items-center gap-2.5 rounded-xl border border-slate-200/60 bg-white/60 p-4">
+                              {rows.map(([rowLabel, rowSeats]) => {
+                                const sortedSeats = [...rowSeats].sort(
+                                  (a, b) =>
+                                    Number(a.seat_number) -
+                                    Number(b.seat_number)
+                                );
+
+                                const midPoint = Math.ceil(
+                                  sortedSeats.length / 2
+                                );
+                                const leftHalf = sortedSeats.slice(0, midPoint);
+                                const rightHalf = sortedSeats.slice(midPoint);
+
+                                const renderSeatGroup = (group) => (
                                   <div className="flex gap-1.5">
-                                    {rowSeats
-                                      .sort(
-                                        (a, b) =>
-                                          Number(a.seat_number) - Number(b.seat_number)
-                                      )
-                                      .map((seat) => {
-                                        const status = getSeatStatus(seat.status);
-                                        return (
-                                          <div
-                                            key={seat.id}
-                                            title={`${rowLabel}${seat.seat_number} - ${status}`}
-                                            className={`flex h-8 w-8 items-center justify-center rounded-md border text-[9px] font-bold ${
-                                              status === "available"
-                                                ? "border-emerald-300 bg-emerald-100 text-emerald-800"
-                                                : status === "reserved"
-                                                ? "border-amber-300 bg-amber-100 text-amber-800"
-                                                : status === "booked"
-                                                ? "border-slate-300 bg-slate-300 text-slate-600"
-                                                : "border-red-200 bg-red-100 text-red-700"
-                                            }`}
-                                          >
-                                            {seat.seat_number}
-                                          </div>
-                                        );
-                                      })}
+                                    {group.map((seat) => (
+                                      <Seat
+                                        key={seat.id}
+                                        seat={seat}
+                                        rowLabel={rowLabel}
+                                      />
+                                    ))}
                                   </div>
-                                </div>
-                              ))}
+                                );
+
+                                return (
+                                  <div
+                                    key={rowLabel}
+                                    className="flex items-center gap-3"
+                                  >
+                                    <span className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[10px] font-black text-slate-500">
+                                      {rowLabel}
+                                    </span>
+
+                                    {renderSeatGroup(leftHalf)}
+
+                                    <span className="flex h-6 w-6 items-center justify-center text-[9px] font-bold text-slate-300">
+                                      |
+                                    </span>
+
+                                    {renderSeatGroup(rightHalf)}
+
+                                    <span className="flex h-6 w-6 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[10px] font-black text-slate-500">
+                                      {rowLabel}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+
+                              <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+                                <span className="h-px w-10 bg-slate-200" />
+                                Aisle
+                                <span className="h-px w-10 bg-slate-200" />
+                              </div>
                             </div>
                           </div>
                         )}
@@ -608,13 +716,13 @@ export default function DenahKursiPage() {
                           <span>
                             Tersedia:{" "}
                             <strong className="text-emerald-700">
-                              {seats.filter((seat) => getSeatStatus(seat.status) === "available").length}
+                              {availableCount}
                             </strong>
                           </span>
                           <span>
                             Terisi:{" "}
                             <strong className="text-slate-700">
-                              {seats.filter((seat) => getSeatStatus(seat.status) !== "available").length}
+                              {filledCount}
                             </strong>
                           </span>
                         </div>
@@ -627,14 +735,19 @@ export default function DenahKursiPage() {
           </div>
         </div>
 
+        {/* SIDEBAR */}
         <aside className="space-y-5">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 px-5 py-4">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+            <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4">
               <div className="flex items-center gap-2">
-                <Ticket size={18} className="text-[#23354D]" />
-                <h3 className="font-bold text-[#0D1F42]">Kategori Tiket</h3>
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+                  <Ticket size={15} />
+                </div>
+                <h3 className="font-bold text-[#10233D]">Kategori Tiket</h3>
               </div>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1.5 text-xs text-slate-500">
                 Kategori yang tersedia untuk event ini.
               </p>
             </div>
@@ -648,17 +761,17 @@ export default function DenahKursiPage() {
                 return (
                   <div
                     key={category.id}
-                    className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+                    className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#0D1F42]">
+                      <span className="text-sm font-bold text-[#10233D]">
                         {category.category_name}
                       </span>
-                      <span className="rounded-full bg-[#EFF2F7] px-2 py-0.5 text-[10px] font-bold text-[#23354D]">
+                      <span className="rounded-full border border-[#5275A5]/20 bg-[#193556]/[0.06] px-2 py-0.5 text-[10px] font-bold text-[#294A78]">
                         {linked.length} Area
                       </span>
                     </div>
-                    <p className="mt-1 text-sm font-semibold text-[#0D1F42]">
+                    <p className="mt-1 text-sm font-semibold text-[#10233D]">
                       {formatRupiah(category.price)}
                     </p>
                     <p className="mt-1 text-xs text-slate-400">
@@ -669,7 +782,7 @@ export default function DenahKursiPage() {
               })}
 
               {categories.length === 0 && !loading && (
-                <p className="text-xs text-amber-600">
+                <p className="text-xs text-slate-600">
                   Belum ada kategori tiket. Buat kategori tiket terlebih dahulu.
                 </p>
               )}
@@ -678,7 +791,7 @@ export default function DenahKursiPage() {
             <div className="border-t border-slate-100 p-5 pt-0">
               <Link
                 href={`/organizer/event/${eventId}/tiket`}
-                className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50"
+                className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-[#10233D]"
               >
                 Kelola Kategori Tiket
                 <ChevronRight size={15} />
@@ -686,56 +799,69 @@ export default function DenahKursiPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#8BA3C5]/30 bg-[#F0F3F8] p-5">
-            <div className="flex items-center gap-2">
-              <MapPin size={18} className="text-[#23354D]" />
-              <h3 className="text-sm font-bold text-[#0D1F42]">
+          <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/20 bg-gradient-to-br from-[#193556]/[0.05] via-white to-[#193556]/[0.03] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+            <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#5275A5]/10 blur-2xl" />
+
+            <div className="relative flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#5275A5]/30 bg-[#193556]/[0.08] text-[#294A78]">
+                <MapPin size={15} />
+              </div>
+              <h3 className="text-sm font-bold text-[#10233D]">
                 Informasi Denah
               </h3>
             </div>
-            <div className="mt-4 space-y-3 text-xs text-slate-600">
+            <div className="relative mt-4 space-y-3 text-xs text-slate-600">
               <div className="flex justify-between">
                 <span>Total area</span>
-                <strong className="text-[#0D1F42]">{statistics.sections}</strong>
+                <strong className="text-[#10233D]">
+                  {statistics.sections}
+                </strong>
               </div>
               <div className="flex justify-between">
                 <span>Total kursi</span>
-                <strong className="text-[#0D1F42]">{statistics.total}</strong>
+                <strong className="text-[#10233D]">{statistics.total}</strong>
               </div>
               <div className="flex justify-between">
                 <span>Kursi tersedia</span>
-                <strong className="text-emerald-700">{statistics.available}</strong>
+                <strong className="text-emerald-700">
+                  {statistics.available}
+                </strong>
               </div>
             </div>
           </div>
         </aside>
       </div>
 
+      {/* MODAL */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-sm">
           <div className="my-auto w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
-              <div>
-                <h2 className="text-lg font-bold text-[#0D1F42]">
-                  Tambah Area Kursi
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Hubungkan area dengan kategori tiket.
-                </p>
+            <div className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-br from-[#091626] via-[#10233D] to-[#193556] px-6 py-5">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[#8AB4F8]/10 blur-2xl" />
+
+              <div className="relative flex items-center justify-between">
+                <div>
+                  <h2 className="text-lg font-bold text-white">
+                    Tambah Area Kursi
+                  </h2>
+                  <p className="mt-1 text-xs text-[#9EB4D1]">
+                    Hubungkan area dengan kategori tiket.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  disabled={saving}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                disabled={saving}
-                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100"
-              >
-                <X size={20} />
-              </button>
             </div>
 
             <form onSubmit={handleCreateSection} className="space-y-5 p-6">
               <div>
-                <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Kategori Tiket *
                 </label>
                 <select
@@ -756,7 +882,7 @@ export default function DenahKursiPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Kode Area *
                   </label>
                   <input
@@ -770,7 +896,7 @@ export default function DenahKursiPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                  <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Nama Area *
                   </label>
                   <input
@@ -786,7 +912,7 @@ export default function DenahKursiPage() {
               </div>
 
               <div>
-                <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   Mode Tempat Duduk
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -805,6 +931,7 @@ export default function DenahKursiPage() {
                     },
                   ].map((mode) => {
                     const Icon = mode.icon;
+                    const active = form.seat_mode === mode.value;
                     return (
                       <button
                         type="button"
@@ -816,13 +943,21 @@ export default function DenahKursiPage() {
                           }))
                         }
                         className={`rounded-xl border p-4 text-left transition ${
-                          form.seat_mode === mode.value
-                            ? "border-[#0D1F42] bg-[#F0F3F8] ring-2 ring-[#0D1F42]/10"
+                          active
+                            ? "border-[#5275A5]/50 bg-[#193556]/[0.04] ring-2 ring-[#5275A5]/15"
                             : "border-slate-200 hover:bg-slate-50"
                         }`}
                       >
-                        <Icon size={20} className="text-[#23354D]" />
-                        <p className="mt-3 text-sm font-bold text-[#0D1F42]">
+                        <div
+                          className={`flex h-8 w-8 items-center justify-center rounded-lg ${
+                            active
+                              ? "bg-[#193556]/[0.08] text-[#294A78]"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          <Icon size={17} />
+                        </div>
+                        <p className="mt-3 text-sm font-bold text-[#10233D]">
                           {mode.label}
                         </p>
                         <p className="mt-1 text-xs leading-5 text-slate-500">
@@ -835,9 +970,9 @@ export default function DenahKursiPage() {
               </div>
 
               {form.seat_mode === "NUMBERED" && (
-                <div className="grid gap-4 rounded-xl border border-slate-100 bg-slate-50 p-4 sm:grid-cols-2">
+                <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-2">
                   <div>
-                    <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       Jumlah Baris
                     </label>
                     <input
@@ -852,7 +987,7 @@ export default function DenahKursiPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <label className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       Kursi per Baris
                     </label>
                     <input
@@ -870,7 +1005,7 @@ export default function DenahKursiPage() {
                     <span className="text-xs text-slate-500">
                       Total kursi yang akan dibuat
                     </span>
-                    <strong className="text-lg text-[#0D1F42]">
+                    <strong className="text-lg text-[#10233D]">
                       {Math.max(0, Number(form.rows) || 0) *
                         Math.max(0, Number(form.seats_per_row) || 0)}{" "}
                       kursi
@@ -891,7 +1026,7 @@ export default function DenahKursiPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#0D1F42] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#23354D] disabled:opacity-50"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-6 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(16,35,61,0.35)] transition hover:from-[#193556] hover:to-[#294A78] disabled:opacity-50"
                 >
                   {saving ? (
                     <>

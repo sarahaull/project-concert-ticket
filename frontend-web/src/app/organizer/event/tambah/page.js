@@ -471,43 +471,48 @@ export default function TambahEventPage() {
       variants={staggerContainer}
       className="w-full min-w-0 space-y-6"
     >
-      {/* HEADER */}
+      {/* HERO HEADER */}
       <motion.div
         variants={fadeUp}
-        className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end"
+        className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-b from-[#091626] via-[#10233D] to-[#193556] px-6 py-6 shadow-[0_10px_30px_rgba(7,18,35,0.35)] md:px-8 md:py-7"
       >
-        <div className="flex items-start gap-3">
-          <Link
-            href="/organizer/event"
-            className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
-          >
-            <ArrowLeft size={16} />
-          </Link>
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
 
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-              <span>Organizer</span>
-              <span className="text-slate-300">/</span>
-              <span>Event</span>
-              <span className="text-slate-300">/</span>
-              <span className="text-sky-600">Tambah Event</span>
+        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <div className="flex items-start gap-3">
+            <Link
+              href="/organizer/event"
+              className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/40 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/15"
+            >
+              <ArrowLeft size={16} />
+            </Link>
+
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9EB4D1]">
+                <span>Organizer</span>
+                <span className="text-[#5275A5]/60">/</span>
+                <span>Event</span>
+                <span className="text-[#5275A5]/60">/</span>
+                <span className="text-[#A9C7F7]">Tambah Event</span>
+              </div>
+
+              <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[30px]">
+                Tambah Event
+              </h1>
+
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9EB4D1]">
+                Buat event baru untuk TicketVerse. Lengkapi informasi dan poster
+                agar siap dipublikasikan ke pengunjung.
+              </p>
             </div>
-
-            <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-slate-900 sm:text-[30px]">
-              Tambah Event
-            </h1>
-
-            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-slate-500">
-              Buat event baru untuk TicketVerse. Lengkapi informasi dan poster
-              agar siap dipublikasikan ke pengunjung.
-            </p>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-[11.5px] font-semibold text-sky-700">
-            <Sparkles size={13} />
-            Organizer Suite
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#5275A5]/40 bg-white/10 px-3.5 py-2 text-[11.5px] font-semibold text-[#A9C7F7] backdrop-blur-sm">
+              <Sparkles size={13} />
+              Organizer Suite
+            </div>
           </div>
         </div>
       </motion.div>
@@ -515,14 +520,16 @@ export default function TambahEventPage() {
       {/* INFO BANNER */}
       <motion.div
         variants={fadeUp}
-        className="flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50/60 px-4 py-3 text-[12.5px] text-sky-900"
+        className="flex items-start gap-3 rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.04] px-4 py-3.5 shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
       >
-        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-sky-600 ring-1 ring-sky-100">
-          <Info size={14} />
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5275A5]/30 bg-[#193556]/[0.08] text-[#294A78]">
+          <Info size={15} />
         </div>
         <div>
-          <p className="font-semibold">Informasi penyimpanan event</p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-sky-900/75">
+          <p className="text-[12px] font-semibold text-[#10233D]">
+            Informasi penyimpanan event
+          </p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
             Event baru disimpan sesuai periode penjualan tiket. Jika penjualan
             sudah dimulai, status otomatis menjadi <strong>Available</strong>.
             Jika belum, menjadi <strong>Coming Soon</strong>. Persetujuan event
@@ -540,14 +547,14 @@ export default function TambahEventPage() {
             exit={{ opacity: 0, y: -8, height: 0 }}
             className={`flex items-start gap-3 overflow-hidden rounded-xl border px-4 py-3 text-[12.5px] ${
               notification.type === "success"
-                ? "border-sky-200 bg-sky-50/70 text-sky-700"
+                ? "border-[#5275A5]/30 bg-[#193556]/[0.06] text-[#10233D]"
                 : notification.type === "info"
                 ? "border-slate-200 bg-slate-50 text-slate-700"
-                : "border-rose-200 bg-rose-50/70 text-rose-700"
+                : "border-slate-300 bg-slate-100 text-slate-700"
             }`}
           >
             {notification.type === "success" ? (
-              <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
+              <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#294A78]" />
             ) : notification.type === "info" ? (
               <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />
             ) : (
@@ -576,18 +583,20 @@ export default function TambahEventPage() {
             {/* EVENT INFO */}
             <motion.section
               variants={fadeUp}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4 sm:px-6">
                 <div>
-                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
+                  <h2 className="text-[14px] font-bold tracking-[-0.01em] text-[#10233D]">
                     Informasi Event
                   </h2>
-                  <p className="mt-0.5 text-[11.5px] text-slate-400">
+                  <p className="mt-0.5 text-[11.5px] text-slate-500">
                     Informasi dasar mengenai event yang akan dibuat.
                   </p>
                 </div>
-                <div className="hidden items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1 text-[10.5px] font-semibold text-slate-600 ring-1 ring-slate-100 sm:inline-flex">
+                <div className="hidden items-center gap-1.5 rounded-lg border border-[#5275A5]/20 bg-[#193556]/[0.04] px-2.5 py-1 text-[10.5px] font-semibold text-[#294A78] sm:inline-flex">
                   <FileText size={11} />
                   Wajib diisi
                 </div>
@@ -743,28 +752,30 @@ export default function TambahEventPage() {
             {/* SCHEDULE */}
             <motion.section
               variants={fadeUp}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+              <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4 sm:px-6">
                 <div>
-                  <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
+                  <h2 className="text-[14px] font-bold tracking-[-0.01em] text-[#10233D]">
                     Jadwal Event
                   </h2>
-                  <p className="mt-0.5 text-[11.5px] text-slate-400">
+                  <p className="mt-0.5 text-[11.5px] text-slate-500">
                     Tentukan jadwal event dan periode penjualan tiket.
                   </p>
                 </div>
                 <div
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[10.5px] font-semibold ring-1 ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10.5px] font-semibold ${
                     previewStatus === "Available"
-                      ? "bg-sky-50 text-sky-700 ring-sky-100"
-                      : "bg-slate-100 text-slate-600 ring-slate-200"
+                      ? "border-[#5275A5]/30 bg-[#193556]/[0.06] text-[#10233D]"
+                      : "border-slate-200 bg-slate-50 text-slate-600"
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
                       previewStatus === "Available"
-                        ? "bg-sky-500"
+                        ? "bg-[#294A78]"
                         : "bg-slate-400"
                     }`}
                   />
@@ -821,9 +832,7 @@ export default function TambahEventPage() {
                     onChange={handleChange}
                     required
                     disabled={isLocked}
-                    max={
-                      form.ticket_sale_end || form.event_date || undefined
-                    }
+                    max={form.ticket_sale_end || form.event_date || undefined}
                     className={inputClass}
                   />
                 </div>
@@ -844,12 +853,12 @@ export default function TambahEventPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sky-600 ring-1 ring-slate-100">
+                  <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4">
+                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5275A5]/30 bg-[#193556]/[0.08] text-[#294A78]">
                       <CircleCheck size={15} />
                     </div>
                     <div>
-                      <p className="text-[12px] font-semibold text-slate-800">
+                      <p className="text-[12px] font-semibold text-[#10233D]">
                         Status penjualan: {previewStatus}
                       </p>
                       <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
@@ -872,7 +881,7 @@ export default function TambahEventPage() {
             >
               <Link
                 href="/organizer/event"
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-slate-600 transition hover:bg-slate-50"
+                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50"
               >
                 Batal
               </Link>
@@ -882,7 +891,7 @@ export default function TambahEventPage() {
                 whileTap={{ scale: 0.98 }}
                 type="submit"
                 disabled={loading || loadingData}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-5 py-2.5 text-[12.5px] font-semibold text-white shadow-[0_6px_16px_rgba(16,35,61,0.35)] transition hover:from-[#193556] hover:to-[#294A78] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>
@@ -904,28 +913,30 @@ export default function TambahEventPage() {
             {/* COMPLETENESS */}
             <motion.div
               variants={fadeUp}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
             >
-              <div className="flex items-center justify-between">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[#5275A5]/10 blur-2xl" />
+
+              <div className="relative flex items-center justify-between">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
                     Kelengkapan Form
                   </p>
-                  <p className="mt-1 text-[13px] font-semibold text-slate-900">
+                  <p className="mt-1 text-[13px] font-bold text-[#10233D]">
                     {completeness} / 9 field
                   </p>
                 </div>
-                <span className="text-[18px] font-bold text-sky-700">
+                <span className="text-[18px] font-bold text-[#294A78]">
                   {completenessPercent}%
                 </span>
               </div>
 
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+              <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${completenessPercent}%` }}
                   transition={{ duration: 0.6, ease: easePremium }}
-                  className="h-full rounded-full bg-gradient-to-r from-sky-400 to-sky-600"
+                  className="h-full rounded-full bg-gradient-to-r from-[#294A78] to-[#8AB4F8]"
                 />
               </div>
             </motion.div>
@@ -933,13 +944,15 @@ export default function TambahEventPage() {
             {/* POSTER CARD */}
             <motion.section
               variants={fadeUp}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
             >
-              <div className="border-b border-slate-100 px-5 py-4">
-                <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-slate-900">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+              <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4">
+                <h2 className="text-[14px] font-bold tracking-[-0.01em] text-[#10233D]">
                   Poster Event
                 </h2>
-                <p className="mt-0.5 text-[11.5px] text-slate-400">
+                <p className="mt-0.5 text-[11.5px] text-slate-500">
                   Upload dari folder atau gunakan link gambar.
                 </p>
               </div>
@@ -952,7 +965,7 @@ export default function TambahEventPage() {
                     disabled={isLocked}
                     className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-semibold transition ${
                       posterMode === "file"
-                        ? "bg-white text-slate-900 shadow-sm"
+                        ? "bg-white text-[#10233D] shadow-sm"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -965,7 +978,7 @@ export default function TambahEventPage() {
                     disabled={isLocked}
                     className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-semibold transition ${
                       posterMode === "url"
-                        ? "bg-white text-slate-900 shadow-sm"
+                        ? "bg-white text-[#10233D] shadow-sm"
                         : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
@@ -978,8 +991,8 @@ export default function TambahEventPage() {
                   {posterMode === "file" && (
                     <>
                       {!posterPreview ? (
-                        <label className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center transition hover:border-sky-300 hover:bg-sky-50/40">
-                          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-100 transition group-hover:text-sky-600 group-hover:ring-sky-200">
+                        <label className="group flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center transition hover:border-[#5275A5]/50 hover:bg-[#193556]/[0.03]">
+                          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-100 transition group-hover:text-[#294A78] group-hover:ring-[#5275A5]/30">
                             <Upload size={20} />
                           </div>
                           <p className="text-[12.5px] font-semibold text-slate-700">
@@ -1008,7 +1021,7 @@ export default function TambahEventPage() {
                               type="button"
                               onClick={removePoster}
                               disabled={isLocked}
-                              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:bg-rose-50 hover:text-rose-600"
+                              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-md transition hover:bg-slate-100 hover:text-[#10233D]"
                             >
                               <X size={14} />
                             </button>
@@ -1055,7 +1068,7 @@ export default function TambahEventPage() {
 
                       {form.poster && (
                         <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-                          <div className="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+                          <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3 py-2">
                             <span className="flex items-center gap-1.5 text-[11.5px] font-semibold text-slate-700">
                               <ImageIcon size={12} />
                               Preview
@@ -1064,7 +1077,7 @@ export default function TambahEventPage() {
                               type="button"
                               onClick={removePoster}
                               disabled={isLocked}
-                              className="text-slate-400 transition hover:text-rose-500"
+                              className="text-slate-400 transition hover:text-[#10233D]"
                             >
                               <X size={14} />
                             </button>
@@ -1094,18 +1107,20 @@ export default function TambahEventPage() {
             {/* SUMMARY PREVIEW */}
             <motion.div
               variants={fadeUp}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+              className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
             >
-              <div className="mb-3 flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100">
-                  <Sparkles size={13} />
+              <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[#5275A5]/10 blur-2xl" />
+
+              <div className="relative mb-3 flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#5275A5]/30 bg-[#193556]/[0.08] text-[#294A78]">
+                  <Sparkles size={14} />
                 </div>
-                <p className="text-[12.5px] font-semibold text-slate-900">
+                <p className="text-[12.5px] font-bold text-[#10233D]">
                   Ringkasan Event
                 </p>
               </div>
 
-              <div className="space-y-2.5 text-[11.5px]">
+              <div className="relative space-y-2.5 text-[11.5px]">
                 <SummaryRow
                   label="Nama"
                   value={form.event_name.trim() || "Belum diisi"}
@@ -1113,9 +1128,7 @@ export default function TambahEventPage() {
                 />
                 <SummaryRow
                   label="Kategori"
-                  value={
-                    selectedCategory?.category_name || "Belum dipilih"
-                  }
+                  value={selectedCategory?.category_name || "Belum dipilih"}
                   empty={!selectedCategory}
                 />
                 <SummaryRow
@@ -1140,11 +1153,11 @@ export default function TambahEventPage() {
                 />
               </div>
 
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+              <div className="relative mt-4 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     previewStatus === "Available"
-                      ? "bg-sky-500"
+                      ? "bg-[#294A78]"
                       : "bg-slate-400"
                   }`}
                 />
@@ -1157,16 +1170,16 @@ export default function TambahEventPage() {
             {/* TIPS */}
             <motion.div
               variants={fadeUp}
-              className="flex items-start gap-2.5 rounded-2xl border border-sky-100 bg-sky-50/60 p-4"
+              className="flex items-start gap-2.5 rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.04] p-4 shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
             >
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-sky-600 ring-1 ring-sky-100">
-                <Lightbulb size={13} />
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5275A5]/30 bg-white text-[#294A78]">
+                <Lightbulb size={14} />
               </div>
               <div>
-                <p className="text-[11.5px] font-semibold text-sky-900">
+                <p className="text-[11.5px] font-semibold text-[#10233D]">
                   Tips cepat
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-sky-900/75">
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                   Poster dari folder akan diupload setelah event berhasil
                   dibuat. Backend menyimpan path poster berdasarkan ID event
                   yang baru dibuat.
@@ -1181,13 +1194,13 @@ export default function TambahEventPage() {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-3 text-[12.5px] font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100 disabled:bg-slate-50 disabled:text-slate-400";
+  "w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3 pr-3 text-[12.5px] font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:bg-white focus:ring-2 focus:ring-[#5275A5]/15 disabled:bg-slate-50 disabled:text-slate-400";
 
 function FieldLabel({ children, required = false }) {
   return (
     <label className="mb-1.5 block text-[11.5px] font-semibold text-slate-700">
       {children}
-      {required && <span className="ml-0.5 text-rose-500">*</span>}
+      {required && <span className="ml-0.5 text-[#294A78]">*</span>}
     </label>
   );
 }
@@ -1198,7 +1211,7 @@ function SummaryRow({ label, value, empty = false }) {
       <span className="shrink-0 text-slate-500">{label}</span>
       <span
         className={`truncate text-right font-semibold ${
-          empty ? "text-slate-400" : "text-slate-800"
+          empty ? "text-slate-400" : "text-[#10233D]"
         }`}
       >
         {value}

@@ -437,7 +437,7 @@ export default function Header() {
         return "/superadmin/settings";
 
       case "event_organizer":
-        return "/organizer/settings";
+        return "/organizer/pengaturan";
 
       case "customer":
       default:

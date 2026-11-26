@@ -6,7 +6,7 @@ import {
   Plus, Search, RefreshCw, Pencil, Trash2, Eye, EyeOff,
   X, Upload, Save, Loader2, Image as ImageIcon, AlertCircle,
   CheckCircle2, Sparkles, Layers, Zap, Hourglass, TrendingUp,
-  ChevronRight, SlidersHorizontal, Crown, ShieldCheck,
+  ChevronRight, SlidersHorizontal,
 } from "lucide-react";
 
 const RAW_API_URL = (
@@ -174,8 +174,7 @@ export default function SuperAdminBannersPage() {
 
   const activeCount = banners.filter((item) => isActive(item.is_active)).length;
   const inactiveCount = banners.length - activeCount;
-  const activeFilterCount =
-    (search ? 1 : 0) + (filter !== "all" ? 1 : 0);
+  const activeFilterCount = (search ? 1 : 0) + (filter !== "all" ? 1 : 0);
 
   const resetForm = () => {
     setEditing(null);
@@ -334,9 +333,9 @@ export default function SuperAdminBannersPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="relative">
-          <div className="absolute inset-0 animate-ping rounded-xl bg-[#0B1220]/10" />
-          <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-[#0B1220]/[0.06]">
-            <Loader2 size={22} className="animate-spin text-[#0B1220]" />
+          <div className="absolute inset-0 animate-ping rounded-xl bg-[#193556]/10" />
+          <div className="relative flex h-12 w-12 items-center justify-center rounded-xl border border-[#5275A5]/30 bg-white shadow-sm">
+            <Loader2 size={22} className="animate-spin text-[#294A78]" />
           </div>
         </div>
       </div>
@@ -344,23 +343,24 @@ export default function SuperAdminBannersPage() {
   }
 
   return (
-    <div className="w-full space-y-6 text-[#112250]">
-      <section className="relative overflow-hidden rounded-2xl px-6 py-8 shadow-[0_8px_30px_rgba(10,20,40,0.25)]">
-        <div className="absolute inset-0 bg-gradient-to-br from-[#0a1628] via-[#13213b] to-[#1b2f4e]" />
-        <div className="absolute -right-16 -top-16 h-64 w-64 animate-pulse rounded-full bg-[#5a8ad0]/15 blur-3xl" />
-        <div className="absolute -bottom-20 left-20 h-48 w-48 rounded-full bg-[#8ab4f8]/10 blur-3xl" />
+    <div className="w-full space-y-6 pb-10">
+      
+      {/* HERO HEADER (Menyatu dengan Sidebar) */}
+      <section className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-b from-[#091626] via-[#10233D] to-[#193556] px-6 py-6 shadow-[0_10px_30px_rgba(7,18,35,0.35)] md:px-8 md:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
 
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#8aa0c0]">
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9EB4D1]">
               <span>Super Admin</span>
-              <ChevronRight size={10} className="text-[#8aa0c0]/50" />
-              <span>Manajemen Banner</span>
+              <span className="text-[#5275A5]/60">/</span>
+              <span className="text-[#A9C7F7]">Manajemen Banner</span>
             </div>
-            <h1 className="text-[26px] font-bold tracking-tight text-white sm:text-[32px]">
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
               Manajemen Banner
             </h1>
-            <p className="mt-1.5 max-w-xl text-sm text-[#8aa0c0]">
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9EB4D1]">
               Kelola banner visual yang tampil di halaman utama customer.
             </p>
           </div>
@@ -370,42 +370,40 @@ export default function SuperAdminBannersPage() {
               type="button"
               onClick={() => loadBanners(true)}
               disabled={refreshing || loading}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition-all hover:bg-white/20 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#5275A5]/40 bg-white/10 px-4 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 disabled:opacity-50"
             >
               <RefreshCw
-                size={14}
+                size={15}
                 className={refreshing ? "animate-spin" : ""}
               />
               Refresh
             </button>
-
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#8ab4f8] to-[#5a8ad0] px-5 py-2.5 text-xs font-bold text-[#0a1628] transition-all hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(138,180,248,0.3)] disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] font-bold text-[#10233D] shadow-lg transition hover:bg-slate-100"
             >
-              <Plus size={14} />
+              <Plus size={16} />
               Tambah Banner
             </button>
           </div>
         </div>
       </section>
 
+      {/* ALERTS */}
       {error && !loading && (
-        <div className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
-            <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-600" />
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-slate-500" />
             <div>
-              <p className="text-[13px] font-bold text-red-800">
-                Gagal memuat data
-              </p>
-              <p className="mt-0.5 text-[12.5px] text-red-600">{error}</p>
+              <p className="text-[13px] font-bold text-slate-800">Gagal memuat data</p>
+              <p className="mt-0.5 text-[12.5px] text-slate-600">{error}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => loadBanners(true)}
-            className="rounded-lg bg-red-600 px-3.5 py-2 text-[12.5px] font-bold text-white transition hover:bg-red-700"
+            className="rounded-lg bg-[#10233D] px-3.5 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#193556]"
           >
             Coba Lagi
           </button>
@@ -413,110 +411,67 @@ export default function SuperAdminBannersPage() {
       )}
 
       {success && !loading && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[#5275A5]/30 bg-[#193556]/[0.06] px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <CheckCircle2 size={16} className="text-emerald-600" />
-            <p className="text-[12.5px] font-medium text-emerald-800">
-              {success}
-            </p>
+            <CheckCircle2 size={16} className="text-[#294A78]" />
+            <p className="text-[12.5px] font-semibold text-[#10233D]">{success}</p>
           </div>
           <button
             type="button"
             onClick={() => setSuccess("")}
-            className="rounded-md p-1 text-emerald-700 transition hover:bg-emerald-100"
+            className="rounded-md p-1 text-[#294A78] transition hover:bg-[#193556]/10"
           >
             <X size={14} />
           </button>
         </div>
       )}
 
+      {/* STATS CARDS */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Total Banner"
-          value={banners.length}
-          hint="Semua koleksi banner"
-          icon={Layers}
-        />
-        <StatCard
-          label="Banner Aktif"
-          value={activeCount}
-          hint="Sedang tayang di customer"
-          icon={Zap}
-        />
-        <StatCard
-          label="Nonaktif"
-          value={inactiveCount}
-          hint="Disimpan sebagai draft"
-          icon={EyeOff}
-        />
-        <StatCard
-          label="Urutan Tertinggi"
-          value={
-            banners.length
-              ? Math.max(...banners.map((b) => Number(b.sort_order) || 0))
-              : 0
-          }
-          hint="Posisi tayang terakhir"
-          icon={TrendingUp}
-        />
+        <StatCard label="Total Banner" value={banners.length} hint="Semua koleksi banner" icon={Layers} />
+        <StatCard label="Banner Aktif" value={activeCount} hint="Sedang tayang di customer" icon={Zap} />
+        <StatCard label="Nonaktif" value={inactiveCount} hint="Disimpan sebagai draft" icon={EyeOff} />
+        <StatCard label="Urutan Tertinggi" value={banners.length ? Math.max(...banners.map((b) => Number(b.sort_order) || 0)) : 0} hint="Posisi tayang terakhir" icon={TrendingUp} />
       </section>
 
+      {/* MINI STATS */}
       <section className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <MiniStat
-          label="Banner Live"
-          value={activeCount}
-          icon={ShieldCheck}
-          tone="emerald"
-        />
-        <MiniStat
-          label="Banner Draft"
-          value={inactiveCount}
-          icon={Hourglass}
-          tone="amber"
-        />
-        <MiniStat
-          label="Total Slot"
-          value={banners.length}
-          icon={Layers}
-          tone="slate"
-        />
+        <MiniStat label="Banner Live" value={activeCount} icon={ShieldCheckIcon} tone="navy" />
+        <MiniStat label="Banner Draft" value={inactiveCount} icon={Hourglass} tone="amber" />
+        <MiniStat label="Total Slot" value={banners.length} icon={Layers} tone="slate" />
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-[#e0e8f0]/60 bg-white shadow-sm">
-        <div className="border-b border-gray-100 bg-white px-5 py-4">
+      {/* TABLE / GRID SECTION */}
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#0a1628]">
+              <h2 className="flex items-center gap-2 text-[15px] font-bold text-[#10233D]">
                 <LayersIcon />
                 Daftar Banner
               </h2>
-              <p className="mt-0.5 text-[11px] text-[#7e91b2]">
-                {loading
-                  ? "Memuat data banner..."
-                  : `${formatNumber(filtered.length)} dari ${formatNumber(
-                      banners.length
-                    )} banner ditampilkan`}
+              <p className="mt-1 text-[11.5px] text-slate-500">
+                {loading ? "Memuat data banner..." : `${formatNumber(filtered.length)} dari ${formatNumber(banners.length)} banner ditampilkan`}
               </p>
             </div>
 
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:flex-wrap">
               <div className="relative w-full sm:w-[280px]">
-                <Search
-                  size={15}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Cari judul atau subtitle..."
-                  className="h-9 w-full rounded-lg border border-gray-300 bg-white pl-9 pr-9 text-[13px] text-[#112250] outline-none transition placeholder:text-gray-400 focus:border-[#112250] focus:ring-1 focus:ring-[#112250]"
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-9 text-[12.5px] font-medium text-[#10233D] outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
                   >
                     <X size={14} />
                   </button>
@@ -524,14 +479,11 @@ export default function SuperAdminBannersPage() {
               </div>
 
               <div className="relative">
-                <SlidersHorizontal
-                  size={14}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
+                <SlidersHorizontal size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <select
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
-                  className="h-9 w-full min-w-[150px] appearance-none rounded-lg border border-gray-300 bg-white pl-9 pr-8 text-[13px] font-medium text-[#112250] outline-none transition focus:border-[#112250] focus:ring-1 focus:ring-[#112250]"
+                  className="h-9 w-full min-w-[150px] appearance-none rounded-xl border border-slate-200 bg-white pl-9 pr-8 text-[12.5px] font-semibold text-[#10233D] outline-none transition focus:border-[#5275A5]/60 focus:ring-4 focus:ring-[#5275A5]/10"
                 >
                   <option value="all">Semua Status</option>
                   <option value="active">Aktif</option>
@@ -546,7 +498,7 @@ export default function SuperAdminBannersPage() {
                     setSearch("");
                     setFilter("all");
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] font-bold text-gray-500 transition hover:bg-gray-100 hover:text-[#112250]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-bold text-slate-500 transition hover:bg-slate-100 hover:text-[#10233D]"
                 >
                   <X size={13} />
                   Reset
@@ -559,37 +511,27 @@ export default function SuperAdminBannersPage() {
         {loading && (
           <div className="flex min-h-[420px] flex-col items-center justify-center gap-4">
             <div className="relative">
-              <div className="absolute inset-0 animate-ping rounded-xl bg-[#112250]/10" />
-              <div className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-[#112250]/[0.06]">
-                <Loader2 size={22} className="animate-spin text-[#112250]" />
+              <div className="absolute inset-0 animate-ping rounded-xl bg-[#193556]/10" />
+              <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/30 bg-white shadow-sm">
+                <Loader2 size={24} className="animate-spin text-[#294A78]" />
               </div>
             </div>
             <div className="text-center">
-              <p className="text-[13.5px] font-bold text-gray-800">
-                Memuat data banner...
-              </p>
-              <p className="mt-0.5 text-[12px] text-gray-400">
-                Mengambil koleksi banner dari server
-              </p>
+              <p className="text-[13.5px] font-bold text-[#10233D]">Memuat data banner...</p>
+              <p className="mt-0.5 text-[12px] text-slate-400">Mengambil koleksi banner dari server</p>
             </div>
           </div>
         )}
 
         {!loading && !error && filtered.length === 0 && (
           <div className="flex min-h-[420px] flex-col items-center justify-center px-6 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#112250]/[0.04] text-[#112250]">
-              {banners.length === 0 ? (
-                <Sparkles size={22} />
-              ) : (
-                <Search size={22} />
-              )}
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+              {banners.length === 0 ? <Sparkles size={24} /> : <Search size={24} />}
             </div>
-            <h3 className="mt-4 text-[15px] font-bold text-[#112250]">
-              {banners.length === 0
-                ? "Belum ada banner"
-                : "Banner tidak ditemukan"}
+            <h3 className="mt-4 text-[15px] font-bold text-[#10233D]">
+              {banners.length === 0 ? "Belum ada banner" : "Banner tidak ditemukan"}
             </h3>
-            <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-gray-500">
+            <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-slate-500">
               {banners.length === 0
                 ? "Mulai dengan menambahkan banner pertama. Banner aktif akan otomatis tayang di halaman utama customer."
                 : "Coba ubah kata kunci pencarian atau filter yang digunakan."}
@@ -597,9 +539,9 @@ export default function SuperAdminBannersPage() {
             {banners.length === 0 && (
               <button
                 onClick={openCreate}
-                className="mt-5 inline-flex h-9 items-center gap-2 rounded-lg bg-[#112250] px-4 text-[13px] font-bold text-white transition hover:bg-[#3B507D]"
+                className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-5 text-[13px] font-bold text-white shadow-md transition hover:from-[#193556] hover:to-[#294A78]"
               >
-                <Plus size={15} />
+                <Plus size={16} />
                 Tambah Banner Pertama
               </button>
             )}
@@ -607,7 +549,7 @@ export default function SuperAdminBannersPage() {
         )}
 
         {!loading && !error && filtered.length > 0 && (
-          <div className="grid grid-cols-1 gap-6 p-4 sm:p-5 xl:grid-cols-2 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-6 p-5 sm:p-6 xl:grid-cols-2 2xl:grid-cols-3">
             {filtered.map((banner) => (
               <BannerCard
                 key={banner.id}
@@ -625,26 +567,23 @@ export default function SuperAdminBannersPage() {
         )}
       </section>
 
-    
-
+      {/* MODAL TAMBAH/EDIT */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-6"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
         >
           <div className="my-auto w-full max-w-4xl overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-slate-900/[0.06] sm:rounded-2xl">
-            <div className="flex items-center justify-between border-b border-gray-100 bg-white px-6 py-4">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-6 py-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#112250]/[0.06] text-[#112250]">
-                  <Sparkles size={15} />
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+                  <Sparkles size={16} />
                 </div>
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">
-                    Konten Beranda
-                  </p>
-                  <h2 className="text-[15px] font-bold text-[#112250]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">Konten Beranda</p>
+                  <h2 className="text-[15px] font-bold text-[#10233D]">
                     {editing ? "Edit Banner" : "Tambah Banner Baru"}
                   </h2>
                 </div>
@@ -652,25 +591,17 @@ export default function SuperAdminBannersPage() {
               <button
                 onClick={closeModal}
                 disabled={saving}
-                className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+                className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <form
-              onSubmit={submitForm}
-              className="max-h-[calc(95vh-64px)] overflow-y-auto p-6"
-            >
+            <form onSubmit={submitForm} className="max-h-[calc(95vh-64px)] overflow-y-auto p-6">
               {formError && (
-                <div className="mb-5 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
-                  <AlertCircle
-                    size={15}
-                    className="mt-0.5 shrink-0 text-red-600"
-                  />
-                  <p className="text-[12px] leading-5 text-red-700">
-                    {formError}
-                  </p>
+                <div className="mb-5 flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-50 p-3">
+                  <AlertCircle size={15} className="mt-0.5 shrink-0 text-slate-500" />
+                  <p className="text-[12px] leading-5 text-slate-700">{formError}</p>
                 </div>
               )}
 
@@ -685,54 +616,45 @@ export default function SuperAdminBannersPage() {
                     ["secondary_button_link", "Link Tombol Kedua", false],
                   ].map(([name, label, required]) => (
                     <div key={name}>
-                      <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-gray-500">
-                        {label}{" "}
-                        {required && (
-                          <span className="text-rose-500">*</span>
-                        )}
+                      <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                        {label} {required && <span className="text-[#294A78]">*</span>}
                       </label>
                       <input
                         name={name}
                         value={form[name]}
                         onChange={changeField}
                         required={required}
-                        className="h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-[13px] text-[#112250] outline-none transition placeholder:text-gray-400 focus:border-[#112250] focus:ring-1 focus:ring-[#112250]"
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-[13px] font-medium text-[#10233D] outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10"
                       />
                     </div>
                   ))}
 
                   <div>
-                    <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-gray-500">
-                      Deskripsi
-                    </label>
+                    <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">Deskripsi</label>
                     <textarea
                       name="description"
                       rows={3}
                       value={form.description}
                       onChange={changeField}
-                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-[13px] text-[#112250] outline-none transition placeholder:text-gray-400 focus:border-[#112250] focus:ring-1 focus:ring-[#112250]"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 text-[13px] font-medium text-[#10233D] outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-gray-500">
-                        Urutan
-                      </label>
+                      <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">Urutan</label>
                       <input
                         type="number"
                         min="0"
                         name="sort_order"
                         value={form.sort_order}
                         onChange={changeField}
-                        className="h-9 w-full rounded-lg border border-gray-300 bg-white px-3 text-[13px] text-[#112250] outline-none transition focus:border-[#112250] focus:ring-1 focus:ring-[#112250]"
+                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3 text-[13px] font-medium text-[#10233D] outline-none transition focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10"
                       />
                     </div>
                     <div className="flex flex-col justify-end">
-                      <label className="flex h-9 cursor-pointer items-center justify-between rounded-lg border border-gray-300 bg-white px-3 transition hover:bg-gray-50">
-                        <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-gray-500">
-                          Aktif
-                        </span>
+                      <label className="flex h-10 cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-white px-3 transition hover:bg-slate-50">
+                        <span className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">Aktif</span>
                         <div className="relative">
                           <input
                             type="checkbox"
@@ -741,7 +663,7 @@ export default function SuperAdminBannersPage() {
                             onChange={changeField}
                             className="peer sr-only"
                           />
-                          <div className="h-5 w-9 rounded-full bg-gray-200 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:bg-[#112250] peer-checked:after:translate-x-full peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#112250]/10" />
+                          <div className="h-5 w-9 rounded-full bg-slate-200 after:absolute after:left-[2px] after:top-[2px] after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-all after:content-[''] peer-checked:bg-[#10233D] peer-checked:after:translate-x-full peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#10233D]/10" />
                         </div>
                       </label>
                     </div>
@@ -749,9 +671,8 @@ export default function SuperAdminBannersPage() {
                 </div>
 
                 <div className="flex flex-col">
-                  <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-gray-500">
-                    Gambar Banner{" "}
-                    {!editing && <span className="text-rose-500">*</span>}
+                  <label className="mb-1.5 block text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                    Gambar Banner {!editing && <span className="text-[#294A78]">*</span>}
                   </label>
 
                   <input
@@ -765,7 +686,7 @@ export default function SuperAdminBannersPage() {
                   <button
                     type="button"
                     onClick={() => fileRef.current?.click()}
-                    className="group relative flex min-h-[200px] w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 transition-all hover:border-[#112250]/40"
+                    className="group relative flex min-h-[200px] w-full items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 transition-all hover:border-[#5275A5]/50 hover:bg-[#193556]/[0.02]"
                   >
                     {preview ? (
                       <>
@@ -774,53 +695,46 @@ export default function SuperAdminBannersPage() {
                           alt="Preview banner"
                           className="absolute inset-0 h-full w-full object-cover"
                         />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
-                          <span className="rounded-lg bg-white/20 px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/30">
+                        <div className="absolute inset-0 flex items-center justify-center bg-[#10233D]/60 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+                          <span className="rounded-lg bg-white/20 px-4 py-2 text-xs font-bold text-white ring-1 ring-white/30">
                             Ganti Gambar
                           </span>
                         </div>
                       </>
                     ) : (
-                      <span className="flex flex-col items-center gap-3 p-4 text-center text-sm text-gray-500">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#112250]/[0.06] text-[#112250]">
+                      <span className="flex flex-col items-center gap-3 p-4 text-center text-sm text-slate-500">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
                           <Upload size={16} />
                         </div>
                         <div>
-                          <span className="text-[12.5px] font-bold text-gray-700">
-                            Klik untuk upload
-                          </span>
-                          <p className="mt-0.5 text-[11px] text-gray-400">
-                            JPG, PNG, WEBP (Maks. 5MB)
-                          </p>
+                          <span className="text-[12.5px] font-bold text-slate-700">Klik untuk upload</span>
+                          <p className="mt-0.5 text-[11px] text-slate-400">JPG, PNG, WEBP (Maks. 5MB)</p>
                         </div>
                       </span>
                     )}
                   </button>
 
                   {file && (
-                    <p className="mt-2 truncate text-[11px] font-medium text-gray-500">
-                      File: {file.name}
-                    </p>
+                    <p className="mt-2 truncate text-[11px] font-medium text-slate-500">File: {file.name}</p>
                   )}
 
-                  <div className="relative mt-6 flex-1 overflow-hidden rounded-xl border border-gray-800 bg-gradient-to-br from-[#0a1628] via-[#13213b] to-[#1b2f4e] p-5">
+                  <div className="relative mt-6 flex-1 overflow-hidden rounded-xl border border-[#5275A5]/30 bg-gradient-to-br from-[#091626] via-[#10233D] to-[#193556] p-5 shadow-inner">
                     <div className="pointer-events-none absolute -right-6 -top-6 text-white/5">
                       <ImageIcon size={120} />
                     </div>
                     <div className="relative z-10">
-                      <p className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#8ab4f8]">
+                      <p className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#8AB4F8]">
                         {form.subtitle || "PREVIEW BANNER"}
                       </p>
                       <h3 className="mt-2 text-[17px] font-bold leading-tight text-white">
                         {form.title || "Judul Banner Anda"}
                       </h3>
-                      <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-white/60">
-                        {form.description ||
-                          "Deskripsi singkat mengenai banner akan muncul di bagian ini."}
+                      <p className="mt-1.5 line-clamp-2 text-[11.5px] leading-relaxed text-[#9EB4D1]">
+                        {form.description || "Deskripsi singkat mengenai banner akan muncul di bagian ini."}
                       </p>
                       <div className="mt-3 flex flex-wrap gap-1.5">
                         {form.button_text && (
-                          <span className="rounded-full bg-white px-3 py-1 text-[10.5px] font-bold text-[#0a1628]">
+                          <span className="rounded-full bg-white px-3 py-1 text-[10.5px] font-bold text-[#10233D]">
                             {form.button_text}
                           </span>
                         )}
@@ -835,25 +749,21 @@ export default function SuperAdminBannersPage() {
                 </div>
               </div>
 
-              <div className="mt-6 flex flex-col-reverse gap-2 border-t border-gray-100 pt-4 sm:flex-row sm:justify-end">
+              <div className="mt-6 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={saving}
-                  className="h-9 rounded-lg border border-gray-300 bg-white px-3.5 text-[13px] font-bold text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                  className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#112250] px-4 text-[13px] font-bold text-white transition hover:bg-[#3B507D] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-5 text-[13px] font-bold text-white shadow-md transition hover:from-[#193556] hover:to-[#294A78] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {saving ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    <Save size={14} />
-                  )}
+                  {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}
                   {saving ? "Menyimpan..." : "Simpan Banner"}
                 </button>
               </div>
@@ -862,9 +772,10 @@ export default function SuperAdminBannersPage() {
         </div>
       )}
 
+      {/* MODAL DELETE */}
       {deleteModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 px-4 backdrop-blur-sm"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !deleting) {
               setDeleteModal(null);
@@ -874,32 +785,23 @@ export default function SuperAdminBannersPage() {
         >
           <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/[0.06]">
             <div className="p-6">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-600">
-                <Trash2 size={18} />
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 border border-rose-100">
+                <Trash2 size={20} />
               </div>
-              <h2 className="mt-4 text-[16px] font-bold tracking-[-0.01em] text-[#112250]">
+              <h2 className="mt-4 text-[16px] font-bold tracking-[-0.01em] text-[#10233D]">
                 Hapus Banner?
               </h2>
-              <p className="mt-2 text-[13px] leading-relaxed text-gray-500">
-                Banner{" "}
-                <strong className="text-gray-700">
-                  {deleteModal.title}
-                </strong>{" "}
-                akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+              <p className="mt-2 text-[13px] leading-relaxed text-slate-500">
+                Banner <strong className="text-slate-800">{deleteModal.title}</strong> akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
               </p>
               {deleteError && (
-                <div className="mt-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3">
-                  <AlertCircle
-                    size={15}
-                    className="mt-0.5 shrink-0 text-red-600"
-                  />
-                  <p className="text-[12px] leading-5 text-red-700">
-                    {deleteError}
-                  </p>
+                <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3">
+                  <AlertCircle size={15} className="mt-0.5 shrink-0 text-rose-600" />
+                  <p className="text-[12px] leading-5 text-rose-700">{deleteError}</p>
                 </div>
               )}
             </div>
-            <div className="flex flex-col-reverse gap-2 border-t border-gray-100 bg-gray-50 px-4 py-3 sm:flex-row sm:justify-end">
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50 px-4 py-3 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => {
@@ -907,7 +809,7 @@ export default function SuperAdminBannersPage() {
                   setDeleteError("");
                 }}
                 disabled={deleting}
-                className="h-9 rounded-lg border border-gray-300 bg-white px-3.5 text-[13px] font-bold text-gray-700 transition hover:bg-gray-100 disabled:opacity-50"
+                className="h-10 rounded-xl border border-slate-200 bg-white px-4 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
               >
                 Batal
               </button>
@@ -915,19 +817,9 @@ export default function SuperAdminBannersPage() {
                 type="button"
                 onClick={handleDelete}
                 disabled={deleting}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-red-600 px-3.5 text-[13px] font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 text-[13px] font-bold text-white shadow-sm transition hover:bg-rose-700 disabled:opacity-60"
               >
-                {deleting ? (
-                  <>
-                    <Loader2 size={14} className="animate-spin" />
-                    Menghapus...
-                  </>
-                ) : (
-                  <>
-                    <Trash2 size={14} />
-                    Hapus Banner
-                  </>
-                )}
+                {deleting ? <><Loader2 size={15} className="animate-spin" /> Menghapus...</> : <><Trash2 size={15} /> Hapus Banner</>}
               </button>
             </div>
           </div>
@@ -937,44 +829,38 @@ export default function SuperAdminBannersPage() {
   );
 }
 
+// === SUB-COMPONENTS ===
+
 function LayersIcon() {
   return (
-    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#112250]/[0.05] text-[#112250]">
-      <svg
-        width="13"
-        height="13"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <polygon points="12 2 2 7 12 12 22 7 12 2" />
-        <polyline points="2 17 12 22 22 17" />
-        <polyline points="2 12 12 17 22 12" />
-      </svg>
+    <span className="flex h-6 w-6 items-center justify-center rounded-md border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+      <Layers size={13} strokeWidth={2.4} />
     </span>
   );
 }
 
+function ShieldCheckIcon({ size = 16 }) {
+  return <CheckCircle2 size={size} />;
+}
+
 function StatCard({ label, value, hint, icon: Icon }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[#e0e8f0]/60 bg-white p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#112250]/5 text-[#112250]">
+    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#5275A5]/[0.06] blur-2xl" />
+      <div className="relative flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78] shadow-sm">
           <Icon size={18} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#7e91b2]">
+          <p className="truncate text-[10.5px] font-bold uppercase tracking-[0.1em] text-slate-500">
             {label}
           </p>
-          <h3 className="mt-1 break-words text-lg font-extrabold leading-tight tracking-tight text-[#112250] sm:text-xl">
+          <h3 className="mt-1 break-words text-xl font-bold tracking-tight text-[#10233D]">
             {formatNumber(value)}
           </h3>
         </div>
       </div>
-      <p className="mt-3 truncate text-[11px] font-medium text-[#7e91b2]">
+      <p className="relative mt-3 truncate text-[11px] font-medium text-slate-400">
         {hint}
       </p>
     </div>
@@ -983,21 +869,19 @@ function StatCard({ label, value, hint, icon: Icon }) {
 
 function MiniStat({ label, value, icon: Icon, tone = "slate" }) {
   const tones = {
-    emerald: "border-emerald-100 bg-emerald-50 text-emerald-700",
-    amber: "border-amber-100 bg-amber-50 text-amber-700",
-    slate: "border-gray-200 bg-gray-50 text-gray-700",
+    navy: "border-[#5275A5]/30 bg-[#193556]/[0.06] text-[#10233D]",
+    amber: "border-amber-200 bg-amber-50 text-amber-700",
+    slate: "border-slate-200 bg-slate-50 text-slate-700",
   };
   const cls = tones[tone] || tones.slate;
 
   return (
-    <div
-      className={`flex items-center justify-between rounded-xl border px-4 py-3 transition hover:shadow-sm ${cls}`}
-    >
+    <div className={`flex items-center justify-between rounded-xl border px-4 py-3.5 transition hover:shadow-sm ${cls}`}>
       <div className="flex items-center gap-2.5">
         <Icon size={15} />
         <span className="text-[12px] font-bold">{label}</span>
       </div>
-      <span className="text-[16px] font-extrabold tracking-[-0.01em]">
+      <span className="text-[17px] font-black tracking-tight">
         {formatNumber(value)}
       </span>
     </div>
@@ -1010,10 +894,12 @@ function BannerCard({ banner, processing, onToggle, onEdit, onDelete }) {
 
   return (
     <div className="group relative flex flex-col transition duration-500 hover:-translate-y-1.5">
-      <div className="pointer-events-none absolute -inset-2 rounded-3xl bg-gradient-to-br from-[#112250]/0 via-[#112250]/0 to-[#8ab4f8]/0 opacity-0 blur-xl transition duration-500 group-hover:from-[#112250]/10 group-hover:via-[#112250]/10 group-hover:to-[#8ab4f8]/10 group-hover:opacity-100" />
+      <div className="pointer-events-none absolute -inset-2 rounded-3xl bg-gradient-to-br from-[#10233D]/0 via-[#193556]/0 to-[#8AB4F8]/0 opacity-0 blur-xl transition duration-500 group-hover:from-[#10233D]/10 group-hover:via-[#193556]/10 group-hover:to-[#8AB4F8]/10 group-hover:opacity-100" />
 
-      <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-[#e0e8f0]/60 bg-white shadow-sm transition duration-500 group-hover:border-gray-300 group-hover:shadow-md">
-        <div className="relative h-[180px] overflow-hidden bg-[#112250]">
+      <div className="relative flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_15px_rgba(15,23,42,0.04)] transition duration-500 group-hover:border-[#5275A5]/40 group-hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
+        
+        {/* IMAGE HEADER */}
+        <div className="relative h-[180px] overflow-hidden bg-[#10233D]">
           {imageUrl ? (
             <img
               src={imageUrl}
@@ -1024,7 +910,7 @@ function BannerCard({ banner, processing, onToggle, onEdit, onDelete }) {
               }}
             />
           ) : (
-            <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#0a1628] via-[#13213b] to-[#1b2f4e]">
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-[#10233D] via-[#193556] to-[#294A78]">
               <div className="text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-white/10 bg-white/[0.08] text-white">
                   <ImageIcon size={22} />
@@ -1037,28 +923,23 @@ function BannerCard({ banner, processing, onToggle, onEdit, onDelete }) {
           )}
 
           <div className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-[1200ms] group-hover:translate-x-full" />
-
           <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
 
           <div className="absolute left-3 top-3">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10.5px] font-bold shadow-sm backdrop-blur ${
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[10px] font-bold shadow-sm backdrop-blur ${
                 active
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                  : "border-gray-200 bg-gray-50 text-gray-600"
+                  ? "border-emerald-200 bg-emerald-50/90 text-emerald-700"
+                  : "border-slate-200 bg-slate-50/90 text-slate-600"
               }`}
             >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  active ? "bg-emerald-500" : "bg-gray-400"
-                }`}
-              />
+              <span className={`h-1.5 w-1.5 rounded-full ${active ? "bg-emerald-500" : "bg-slate-400"}`} />
               {active ? "Aktif" : "Nonaktif"}
             </span>
           </div>
 
           <div className="absolute right-3 top-3">
-            <span className="inline-flex items-center gap-1 rounded-md bg-[#112250]/90 px-2 py-1 text-[10.5px] font-bold text-white shadow-lg backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-md bg-[#10233D]/90 px-2.5 py-1 text-[10px] font-bold text-white shadow-lg backdrop-blur">
               <Layers size={10} />
               #{banner.sort_order ?? 0}
             </span>
@@ -1066,44 +947,47 @@ function BannerCard({ banner, processing, onToggle, onEdit, onDelete }) {
 
           {banner.button_text && (
             <div className="absolute bottom-3 left-3">
-              <span className="rounded-md bg-white/95 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#112250] shadow-sm">
+              <span className="rounded-md bg-white/95 px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.08em] text-[#10233D] shadow-sm">
                 {banner.button_text}
               </span>
             </div>
           )}
         </div>
 
+        {/* TICKET DIVIDER */}
         <div className="relative h-0">
-          <div className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border border-[#e0e8f0]/60 bg-[#F8F9FA] shadow-inner" />
-          <div className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border border-[#e0e8f0]/60 bg-[#F8F9FA] shadow-inner" />
-          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-[#e0e8f0]/80" />
+          <div className="absolute -left-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border border-slate-200/80 bg-slate-50 shadow-inner" />
+          <div className="absolute -right-3 top-1/2 h-6 w-6 -translate-y-1/2 rounded-full border border-slate-200/80 bg-slate-50 shadow-inner" />
+          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-slate-200/80" />
         </div>
 
+        {/* BODY */}
         <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
           <div className="min-w-0">
-            <h3 className="line-clamp-2 text-[14.5px] font-bold leading-5 tracking-[-0.01em] text-[#112250]">
+            <h3 className="line-clamp-2 text-[14.5px] font-bold leading-5 tracking-[-0.01em] text-[#10233D]">
               {banner.title || "Untitled Banner"}
             </h3>
             {banner.subtitle && (
-              <div className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-gray-500">
-                <Sparkles size={12} className="shrink-0 text-gray-400" />
+              <div className="mt-1.5 flex items-center gap-1.5 text-[12px] font-semibold text-slate-500">
+                <Sparkles size={12} className="shrink-0 text-[#294A78]" />
                 <span className="truncate">{banner.subtitle}</span>
               </div>
             )}
           </div>
 
-          <p className="mt-2.5 line-clamp-2 text-[12px] leading-relaxed text-gray-500">
+          <p className="mt-2.5 line-clamp-2 text-[12px] leading-relaxed text-slate-500">
             {banner.description || "Tidak ada deskripsi."}
           </p>
 
-          <div className="mt-4 flex items-center gap-1.5 border-t border-gray-100 pt-3.5">
+          {/* ACTIONS */}
+          <div className="mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3.5">
             <button
               type="button"
               onClick={onToggle}
               disabled={processing}
-              className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-bold transition ${
+              className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-bold transition ${
                 active
-                  ? "border-gray-200 bg-white text-gray-700 hover:border-[#112250]/30 hover:bg-[#112250]/[0.04]"
+                  ? "border-slate-200 bg-white text-slate-700 hover:border-[#5275A5]/30 hover:bg-[#193556]/[0.04]"
                   : "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
               } disabled:cursor-not-allowed disabled:opacity-60`}
             >
@@ -1114,18 +998,14 @@ function BannerCard({ banner, processing, onToggle, onEdit, onDelete }) {
               ) : (
                 <Eye size={12} />
               )}
-              {processing
-                ? "Memproses..."
-                : active
-                ? "Sembunyikan"
-                : "Tampilkan"}
+              {processing ? "Memproses..." : active ? "Sembunyikan" : "Tampilkan"}
             </button>
 
             <button
               type="button"
               onClick={onEdit}
               title="Edit banner"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition hover:border-[#112250]/30 hover:bg-[#112250]/[0.04] hover:text-[#112250]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#5275A5]/30 hover:bg-[#193556]/[0.06] hover:text-[#294A78]"
             >
               <Pencil size={13} />
             </button>
@@ -1134,7 +1014,7 @@ function BannerCard({ banner, processing, onToggle, onEdit, onDelete }) {
               type="button"
               onClick={onDelete}
               title="Hapus banner"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 bg-white text-rose-500 transition hover:bg-rose-50"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-500 transition hover:bg-rose-50 hover:text-rose-600"
             >
               <Trash2 size={13} />
             </button>

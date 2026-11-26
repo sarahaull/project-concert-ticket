@@ -64,7 +64,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/organizer", organizerRoutes);
 app.use("/api/sadmin", sadminRoutes);
-
+app.use("/api/superadmin", sadminRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/artists", artistRoutes);
 app.use("/api/venues", venueRoutes);

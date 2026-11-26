@@ -23,10 +23,8 @@ router.get(
   checkMidtransStatus
 );
 
-// Test koneksi Midtrans
 router.get("/test", testMidtrans);
 
-// Payment
 router.get("/", verifyToken, getAllPayments);
 router.get("/:id", verifyToken, getPaymentById);
 

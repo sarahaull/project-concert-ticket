@@ -8,10 +8,8 @@ const {
 } = require("../controllers/profileController");
 
 
-// GET profile
 router.get("/:userId", getProfile);
 
-// UPDATE profile
 router.put("/:userId", updateProfile);
 
 

@@ -9,9 +9,6 @@ import NextImage from "next/image";
 import {
   LayoutDashboard,
   FolderOpen,
-  PlusCircle,
-  Ticket,
-  Armchair,
   Users,
   ScanLine,
   Banknote,
@@ -24,14 +21,14 @@ import {
   Crown,
 } from "lucide-react";
 
-// ======================================================
-// SIDEBAR CONFIGURATION
-// ======================================================
-
 const DEFAULT_WIDTH = 264;
 const MIN_WIDTH = 76;
 const MAX_WIDTH = 320;
 const STORAGE_KEY = "ticketverse-organizer-sidebar-width";
+
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
+).replace(/\/$/, "");
 
 const MENU_SECTIONS = [
   {
@@ -52,7 +49,6 @@ const MENU_SECTIONS = [
         href: "/organizer/event",
         icon: FolderOpen,
       },
-      
     ],
   },
   {
@@ -102,10 +98,6 @@ const MENU_SECTIONS = [
   },
 ];
 
-// ======================================================
-// MAIN COMPONENT
-// ======================================================
-
 export default function SidebarOrganizer() {
   const pathname = usePathname();
   const router = useRouter();
@@ -113,6 +105,7 @@ export default function SidebarOrganizer() {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
   const [tooltip, setTooltip] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const widthRef = useRef(DEFAULT_WIDTH);
   const draggingRef = useRef(false);
@@ -121,9 +114,78 @@ export default function SidebarOrganizer() {
 
   const isCollapsed = width <= 100;
 
-  // ======================================================
-  // WIDTH MANAGEMENT
-  // ======================================================
+  useEffect(() => {
+    let interval;
+
+    const fetchUnreadNotifications = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const storedUser = localStorage.getItem("user");
+
+        if (!token || !storedUser) return;
+
+        const user = JSON.parse(storedUser);
+        const userId = user.id || user.userId;
+
+        if (!userId) return;
+
+        const response = await fetch(
+          `${API_BASE}/notifications/user/${userId}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (data.success && Array.isArray(data.notifications)) {
+          const unread = data.notifications.filter(
+            (notification) =>
+              notification.is_read === 0 ||
+              notification.is_read === false ||
+              notification.is_read === "0"
+          );
+
+          setUnreadCount(unread.length);
+        }
+      } catch (error) {
+        console.error(
+          "Gagal mengambil notifikasi Organizer:",
+          error
+        );
+      }
+    };
+
+    fetchUnreadNotifications();
+
+    interval = setInterval(fetchUnreadNotifications, 30000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchUnreadNotifications();
+      }
+    };
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      clearInterval(interval);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, []);
 
   const updateWidth = (newWidth, save = true) => {
     const safeWidth = Math.min(
@@ -143,10 +205,6 @@ export default function SidebarOrganizer() {
       localStorage.setItem(STORAGE_KEY, String(safeWidth));
     }
   };
-
-  // ======================================================
-  // INITIALIZE SIDEBAR WIDTH
-  // ======================================================
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -172,10 +230,6 @@ export default function SidebarOrganizer() {
       `${initial}px`
     );
   }, []);
-
-  // ======================================================
-  // SIDEBAR RESIZE
-  // ======================================================
 
   useEffect(() => {
     const handleMouseMove = (e) => {
@@ -230,10 +284,6 @@ export default function SidebarOrganizer() {
     setTooltip(null);
   };
 
-  // ======================================================
-  // COLLAPSE SIDEBAR
-  // ======================================================
-
   const toggleSidebar = () => {
     setTooltip(null);
 
@@ -241,10 +291,6 @@ export default function SidebarOrganizer() {
       isCollapsed ? DEFAULT_WIDTH : MIN_WIDTH
     );
   };
-
-  // ======================================================
-  // LOGOUT
-  // ======================================================
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -254,10 +300,6 @@ export default function SidebarOrganizer() {
 
     router.push("/login");
   };
-
-  // ======================================================
-  // TOOLTIP
-  // ======================================================
 
   const showTooltip = (e, label) => {
     if (!isCollapsed) return;
@@ -275,10 +317,6 @@ export default function SidebarOrganizer() {
     setTooltip(null);
   };
 
-  // ======================================================
-  // ACTIVE MENU
-  // ======================================================
-
   const isMenuActive = (href) => {
     if (href === "/organizer") {
       return pathname === "/organizer";
@@ -290,13 +328,15 @@ export default function SidebarOrganizer() {
     );
   };
 
-  // ======================================================
-  // MENU ITEM
-  // ======================================================
-
   const MenuItem = ({ menu }) => {
     const Icon = menu.icon;
     const isActive = isMenuActive(menu.href);
+
+    const isEventMenu =
+      menu.href === "/organizer/event";
+
+    const hasUnread =
+      isEventMenu && unreadCount > 0;
 
     return (
       <Link
@@ -356,7 +396,27 @@ export default function SidebarOrganizer() {
           </span>
         )}
 
-        {isActive && !isCollapsed && (
+        {hasUnread && (
+          <span
+            className={`
+              flex shrink-0 items-center justify-center
+              rounded-full bg-red-500
+              font-bold text-white
+              shadow-[0_0_10px_rgba(239,68,68,0.4)]
+              ${
+                isCollapsed
+                  ? "absolute right-1 top-1 h-2.5 w-2.5 border-2 border-[#0F1B2E]"
+                  : "ml-auto h-[19px] min-w-[19px] px-1 text-[9px]"
+              }
+            `}
+            title={`${unreadCount} notifikasi belum dibaca`}
+          >
+            {!isCollapsed &&
+              (unreadCount > 99 ? "99+" : unreadCount)}
+          </span>
+        )}
+
+        {isActive && !isCollapsed && !hasUnread && (
           <span className="
             ml-auto h-1.5 w-1.5 shrink-0
             rounded-full bg-blue-400
@@ -365,10 +425,6 @@ export default function SidebarOrganizer() {
       </Link>
     );
   };
-
-  // ======================================================
-  // RENDER
-  // ======================================================
 
   return (
     <>
@@ -391,10 +447,6 @@ export default function SidebarOrganizer() {
         `}
         style={{ width: `${width}px` }}
       >
-        {/* ==================================================
-            HEADER / LOGO
-        ================================================== */}
-
         <div
           className={`
             flex h-[78px] items-center
@@ -467,10 +519,6 @@ export default function SidebarOrganizer() {
           )}
         </div>
 
-        {/* ==================================================
-            NAVIGATION MENU
-        ================================================== */}
-
         <div className="
           h-[calc(100vh-78px)]
           overflow-y-auto
@@ -511,10 +559,6 @@ export default function SidebarOrganizer() {
             </div>
           ))}
 
-          {/* ==================================================
-              LOGOUT
-          ================================================== */}
-
           <button
             type="button"
             onClick={handleLogout}
@@ -548,10 +592,6 @@ export default function SidebarOrganizer() {
           </button>
         </div>
 
-        {/* ==================================================
-            COLLAPSE BUTTON
-        ================================================== */}
-
         <button
           type="button"
           onClick={toggleSidebar}
@@ -583,10 +623,6 @@ export default function SidebarOrganizer() {
           )}
         </button>
 
-        {/* ==================================================
-            RESIZE HANDLE
-        ================================================== */}
-
         <div
           onMouseDown={handleMouseDown}
           className="
@@ -599,10 +635,6 @@ export default function SidebarOrganizer() {
           title="Geser untuk mengubah ukuran sidebar"
         />
       </aside>
-
-      {/* ==================================================
-          COLLAPSED TOOLTIP
-      ================================================== */}
 
       {tooltip && isCollapsed && (
         <div

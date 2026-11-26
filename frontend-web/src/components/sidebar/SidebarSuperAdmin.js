@@ -1,4 +1,3 @@
-
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -9,13 +8,10 @@ import NextImage from "next/image";
 import {
   Gauge,
   Music2,
-  Tags,
   QrCode,
   Users,
   Mic2,
   MapPin,
-  FolderOpen,
-  Star,
   Bell,
   BarChart3,
   UserCircle,
@@ -31,6 +27,10 @@ const MIN_WIDTH = 72;
 const MAX_WIDTH = 320;
 const STORAGE_KEY = "ticketverse-sidebar-width";
 
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
+).replace(/\/$/, "");
+
 export default function SidebarSuperAdmin() {
   const pathname = usePathname();
   const router = useRouter();
@@ -38,6 +38,7 @@ export default function SidebarSuperAdmin() {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   const [isDragging, setIsDragging] = useState(false);
   const [tooltip, setTooltip] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const widthRef = useRef(DEFAULT_WIDTH);
   const draggingRef = useRef(false);
@@ -45,6 +46,76 @@ export default function SidebarSuperAdmin() {
   const startWidthRef = useRef(DEFAULT_WIDTH);
 
   const isCollapsed = width <= 100;
+
+  useEffect(() => {
+    let interval;
+
+    const fetchUnreadNotifications = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        const storedUser = localStorage.getItem("user");
+
+        if (!token || !storedUser) return;
+
+        const user = JSON.parse(storedUser);
+        const userId = user.id || user.userId;
+
+        if (!userId) return;
+
+        const response = await fetch(
+          `${API_BASE}/notifications/user/${userId}`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type": "application/json",
+            },
+          }
+        );
+
+        if (!response.ok) return;
+
+        const data = await response.json();
+
+        if (data.success && Array.isArray(data.notifications)) {
+          const unread = data.notifications.filter(
+            (notification) =>
+              notification.is_read === 0 ||
+              notification.is_read === false ||
+              notification.is_read === "0"
+          );
+
+          setUnreadCount(unread.length);
+        }
+      } catch (error) {
+        console.error("Gagal mengambil notifikasi sidebar:", error);
+      }
+    };
+
+    fetchUnreadNotifications();
+
+    interval = setInterval(fetchUnreadNotifications, 30000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        fetchUnreadNotifications();
+      }
+    };
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
+
+    return () => {
+      clearInterval(interval);
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
+    };
+  }, []);
 
   const updateWidth = (newWidth, save = true) => {
     const safeWidth = Math.min(
@@ -169,7 +240,6 @@ export default function SidebarSuperAdmin() {
           href: "/superadmin/events",
           icon: Music2,
         },
-     
         {
           label: "Validasi E-Ticket",
           href: "/superadmin/validasi-etiket",
@@ -200,13 +270,11 @@ export default function SidebarSuperAdmin() {
           href: "/superadmin/venues",
           icon: MapPin,
         },
-        
       ],
     },
     {
       title: "Interaksi & Informasi",
       items: [
-       
         {
           label: "Notifikasi",
           href: "/superadmin/kelola-notif",
@@ -240,6 +308,7 @@ export default function SidebarSuperAdmin() {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     sessionStorage.clear();
+
     router.push("/login");
   };
 
@@ -265,6 +334,12 @@ export default function SidebarSuperAdmin() {
     const isActive =
       pathname === menu.href ||
       pathname.startsWith(menu.href + "/");
+
+    const isEventMenu =
+      menu.href === "/superadmin/events";
+
+    const hasUnread =
+      isEventMenu && unreadCount > 0;
 
     return (
       <Link
@@ -318,7 +393,28 @@ export default function SidebarSuperAdmin() {
           </span>
         )}
 
-        {isActive && !isCollapsed && (
+        {hasUnread && (
+          <span
+            className={`
+              flex flex-shrink-0 items-center justify-center
+              rounded-full
+              bg-red-500
+              font-bold
+              text-white
+              shadow-[0_0_10px_rgba(239,68,68,0.4)]
+              ${
+                isCollapsed
+                  ? "absolute right-0.5 top-0.5 min-w-[17px] h-[17px] px-1 text-[9px] border-2 border-[#10233D]"
+                  : "ml-auto min-w-[19px] h-[19px] px-1 text-[9px]"
+              }
+            `}
+            title={`${unreadCount} pengajuan event belum dibaca`}
+          >
+            {unreadCount > 99 ? "99+" : unreadCount}
+          </span>
+        )}
+
+        {isActive && !isCollapsed && !hasUnread && (
           <span className="ml-auto h-1.5 w-1.5 flex-shrink-0 rounded-full bg-[#9FC1F4] shadow-[0_0_8px_rgba(159,193,244,0.7)]" />
         )}
       </Link>
@@ -384,7 +480,9 @@ export default function SidebarSuperAdmin() {
               <div className="min-w-0">
                 <h1 className="whitespace-nowrap text-[17px] font-semibold tracking-tight text-white">
                   Ticket
-                  <span className="sidebar-title-glow">Verse</span>
+                  <span className="sidebar-title-glow">
+                    Verse
+                  </span>
                 </h1>
 
                 <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-[0.16em] text-[#9EB4D1]">
@@ -433,8 +531,6 @@ export default function SidebarSuperAdmin() {
             </div>
           ))}
 
-        
-
           <button
             onClick={handleLogout}
             onMouseEnter={(e) => showTooltip(e, "Logout")}
@@ -461,7 +557,9 @@ export default function SidebarSuperAdmin() {
             <LogOut size={18} strokeWidth={1.7} />
 
             {!isCollapsed && (
-              <span className="text-[12px] font-medium">Logout</span>
+              <span className="text-[12px] font-medium">
+                Logout
+              </span>
             )}
           </button>
         </div>
@@ -526,7 +624,10 @@ export default function SidebarSuperAdmin() {
             -translate-y-1/2
             whitespace-nowrap
           "
-          style={{ top: tooltip.top, left: tooltip.left }}
+          style={{
+            top: tooltip.top,
+            left: tooltip.left,
+          }}
         >
           <div
             className="

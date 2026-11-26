@@ -86,7 +86,7 @@ const createUser = async (req, res) => {
       });
     }
 
-    // Super Admin tidak dibuat dari form manajemen akun.
+
     if (!["customer", "event_organizer"].includes(selectedRole)) {
       return res.status(400).json({
         success: false,
@@ -174,7 +174,6 @@ const updateUser = async (req, res) => {
       return res.status(404).json({ success: false, message: "Pengguna tidak ditemukan." });
     }
 
-    // Akun super_admin tidak dapat diubah melalui modul ini.
     if (rows[0].role === "super_admin") {
       return res.status(403).json({
         success: false,
@@ -315,7 +314,6 @@ const deleteUser = async (req, res) => {
   }
 };
 
-// Dashboard lain yang sudah ada pada project.
 const getRecentUsers = async (req, res) => {
   try {
     const [rows] = await db.query(
@@ -585,7 +583,6 @@ const getReports = async (req, res) => {
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-    // Ringkasan transaksi sesuai filter.
     const [[summary]] = await db.query(
       `
       SELECT
@@ -617,7 +614,6 @@ const getReports = async (req, res) => {
       params
     );
 
-    // Daftar transaksi beserta pembeli, event, dan jumlah tiket.
     const [transactions] = await db.query(
       `
       SELECT
@@ -681,6 +677,296 @@ const getReports = async (req, res) => {
     });
   }
 };
+
+
+
+const getSuperAdminProfile = async (req, res) => {
+  try {
+    const userId = Number(req.user?.id);
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Sesi login tidak valid.",
+      });
+    }
+
+    const [rows] = await db.query(
+      `SELECT
+        id,
+        fullname,
+        username,
+        email,
+        phone,
+        gender,
+        birth_date,
+        photo,
+        role,
+        created_at,
+        updated_at
+      FROM users
+      WHERE id = ? AND role = 'super_admin'
+      LIMIT 1`,
+      [userId]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Data Super Admin tidak ditemukan.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Profil Super Admin berhasil diambil.",
+      user: rows[0],
+    });
+  } catch (error) {
+    console.error("GET SUPER ADMIN PROFILE:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal mengambil profil Super Admin.",
+    });
+  }
+};
+
+
+
+
+const updateSuperAdminProfile = async (req, res) => {
+  try {
+    const userId = Number(req.user?.id);
+
+    const {
+      fullname,
+      username,
+      email,
+      phone,
+      gender,
+      birth_date,
+    } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Sesi login tidak valid.",
+      });
+    }
+
+    const [admin] = await db.query(
+      `SELECT id FROM users
+       WHERE id = ? AND role = 'super_admin'
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (!admin.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Akun Super Admin tidak ditemukan.",
+      });
+    }
+
+    const name = String(fullname || "").trim();
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    const normalizedUsername = username
+      ? String(username).trim()
+      : null;
+
+    if (!name || !normalizedEmail) {
+      return res.status(400).json({
+        success: false,
+        message: "Nama lengkap dan email wajib diisi.",
+      });
+    }
+
+    const [duplicate] = await db.query(
+      `SELECT id FROM users
+       WHERE id <> ?
+       AND (
+         LOWER(email) = ?
+         OR (? IS NOT NULL AND username = ?)
+       )
+       LIMIT 1`,
+      [
+        userId,
+        normalizedEmail,
+        normalizedUsername,
+        normalizedUsername,
+      ]
+    );
+
+    if (duplicate.length) {
+      return res.status(409).json({
+        success: false,
+        message: "Email atau username sudah digunakan.",
+      });
+    }
+
+    await db.query(
+      `UPDATE users SET
+        fullname = ?,
+        username = ?,
+        email = ?,
+        phone = ?,
+        gender = ?,
+        birth_date = ?
+      WHERE id = ? AND role = 'super_admin'`,
+      [
+        name,
+        normalizedUsername || null,
+        normalizedEmail,
+        phone ? String(phone).trim() : null,
+        ["Laki-laki", "Perempuan"].includes(gender)
+          ? gender
+          : null,
+        birth_date || null,
+        userId,
+      ]
+    );
+
+    const [updated] = await db.query(
+      `SELECT
+        id,
+        fullname,
+        username,
+        email,
+        phone,
+        gender,
+        birth_date,
+        photo,
+        role,
+        created_at,
+        updated_at
+      FROM users
+      WHERE id = ?`,
+      [userId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Profil Super Admin berhasil diperbarui.",
+      user: updated[0],
+    });
+  } catch (error) {
+    console.error("UPDATE SUPER ADMIN PROFILE:", error);
+
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "Email atau username sudah digunakan.",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal memperbarui profil Super Admin.",
+    });
+  }
+};
+
+
+
+
+const changeSuperAdminPassword = async (req, res) => {
+  try {
+    const userId = Number(req.user?.id);
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        message: "Sesi login tidak valid.",
+      });
+    }
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Semua kolom password wajib diisi.",
+      });
+    }
+
+    if (String(newPassword).length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password baru minimal 8 karakter.",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Konfirmasi password tidak sesuai.",
+      });
+    }
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Password baru harus berbeda dari password lama.",
+      });
+    }
+
+    const [rows] = await db.query(
+      `SELECT id, password
+       FROM users
+       WHERE id = ? AND role = 'super_admin'
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (!rows.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Akun Super Admin tidak ditemukan.",
+      });
+    }
+
+    const isPasswordValid = await bcrypt.compare(
+      String(currentPassword),
+      rows[0].password
+    );
+
+    if (!isPasswordValid) {
+      return res.status(400).json({
+        success: false,
+        message: "Password lama yang kamu masukkan salah.",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(
+      String(newPassword),
+      10
+    );
+
+    await db.query(
+      `UPDATE users
+       SET password = ?
+       WHERE id = ? AND role = 'super_admin'`,
+      [hashedPassword, userId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Password Super Admin berhasil diperbarui.",
+    });
+  } catch (error) {
+    console.error("CHANGE SUPER ADMIN PASSWORD:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Gagal mengubah password Super Admin.",
+    });
+  }
+};
 module.exports = {
   getPlatformSummary,
   getUsers,
@@ -693,4 +979,8 @@ module.exports = {
   getEventApprovals,
   reviewEvent,
   getReports,
+
+    getSuperAdminProfile,
+  updateSuperAdminProfile,
+  changeSuperAdminPassword,
 };

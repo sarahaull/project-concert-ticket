@@ -685,9 +685,14 @@ const submitEvent = async (req, res) => {
     }
 
     const [rows] = await db.query(
-      `SELECT id, approval_status
-       FROM events
-       WHERE id = ? AND organizer_id = ?
+      `SELECT
+        e.id,
+        e.event_name,
+        e.approval_status,
+        u.fullname AS organizer_name
+       FROM events e
+       LEFT JOIN users u ON e.organizer_id = u.id
+       WHERE e.id = ? AND e.organizer_id = ?
        LIMIT 1`,
       [id, organizerId]
     );
@@ -699,7 +704,9 @@ const submitEvent = async (req, res) => {
       });
     }
 
-    if (!["Draft", "Rejected"].includes(rows[0].approval_status)) {
+    const event = rows[0];
+
+    if (!["Draft", "Rejected"].includes(event.approval_status)) {
       return res.status(400).json({
         success: false,
         message: "Event tidak dapat diajukan dengan status saat ini.",
@@ -740,9 +747,46 @@ const submitEvent = async (req, res) => {
       });
     }
 
+    let notificationCreated = false;
+
+    try {
+      const [admins] = await db.query(
+        `SELECT id
+         FROM users
+         WHERE role = 'super_admin'`
+      );
+
+      if (admins.length > 0) {
+        const title = "Pengajuan Event Baru";
+        const message = `Event "${event.event_name}" diajukan oleh ${event.organizer_name || "Event Organizer"} dan menunggu persetujuan.`;
+
+        const notificationValues = admins.map((admin) => [
+          admin.id,
+          title,
+          message,
+          0,
+        ]);
+
+        await db.query(
+          `INSERT INTO notifications
+            (user_id, title, message, is_read)
+           VALUES ?`,
+          [notificationValues]
+        );
+
+        notificationCreated = true;
+      }
+    } catch (notificationError) {
+      console.error(
+        "CREATE SUPER ADMIN NOTIFICATION ERROR:",
+        notificationError
+      );
+    }
+
     return res.status(200).json({
       success: true,
       message: "Event berhasil diajukan dan menunggu persetujuan Super Admin.",
+      notification_created: notificationCreated,
     });
   } catch (error) {
     console.error("SUBMIT EVENT ERROR:", error);
@@ -786,6 +830,7 @@ const getPendingEvents = async (req, res) => {
   }
 };
 
+
 const approveEvent = async (req, res) => {
   try {
     const { id: adminId, role } = getUser(req);
@@ -797,6 +842,28 @@ const approveEvent = async (req, res) => {
         message: "Hanya Super Admin yang dapat menyetujui event.",
       });
     }
+
+    const [events] = await db.query(
+      `SELECT
+        id,
+        organizer_id,
+        event_name,
+        approval_status
+       FROM events
+       WHERE id = ?
+       AND approval_status = 'Pending'
+       LIMIT 1`,
+      [id]
+    );
+
+    if (!events.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Pengajuan event tidak ditemukan atau sudah diproses.",
+      });
+    }
+
+    const event = events[0];
 
     const [result] = await db.query(
       `UPDATE events
@@ -810,15 +877,38 @@ const approveEvent = async (req, res) => {
     );
 
     if (!result.affectedRows) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Pengajuan event tidak ditemukan atau sudah diproses.",
+        message: "Event sudah diproses oleh admin lain.",
       });
+    }
+
+    let notificationCreated = false;
+
+    try {
+      await db.query(
+        `INSERT INTO notifications
+          (user_id, title, message, is_read)
+         VALUES (?, ?, ?, 0)`,
+        [
+          event.organizer_id,
+          "Event Disetujui",
+          `Selamat! Event "${event.event_name}" telah disetujui oleh Super Admin dan sekarang dapat ditampilkan kepada publik.`,
+        ]
+      );
+
+      notificationCreated = true;
+    } catch (notificationError) {
+      console.error(
+        "APPROVE EVENT NOTIFICATION ERROR:",
+        notificationError
+      );
     }
 
     return res.status(200).json({
       success: true,
       message: "Event berhasil disetujui dan dapat ditampilkan kepada publik.",
+      notification_created: notificationCreated,
     });
   } catch (error) {
     console.error("APPROVE EVENT ERROR:", error);
@@ -829,6 +919,8 @@ const approveEvent = async (req, res) => {
     });
   }
 };
+
+
 
 const rejectEvent = async (req, res) => {
   try {
@@ -842,7 +934,9 @@ const rejectEvent = async (req, res) => {
       });
     }
 
-    const reason = String(req.body?.rejection_reason || "").trim();
+    const reason = String(
+      req.body?.rejection_reason || ""
+    ).trim();
 
     if (!reason) {
       return res.status(400).json({
@@ -850,6 +944,28 @@ const rejectEvent = async (req, res) => {
         message: "Alasan penolakan wajib diisi.",
       });
     }
+
+    const [events] = await db.query(
+      `SELECT
+        id,
+        organizer_id,
+        event_name,
+        approval_status
+       FROM events
+       WHERE id = ?
+       AND approval_status = 'Pending'
+       LIMIT 1`,
+      [id]
+    );
+
+    if (!events.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Pengajuan event tidak ditemukan atau sudah diproses.",
+      });
+    }
+
+    const event = events[0];
 
     const [result] = await db.query(
       `UPDATE events
@@ -863,15 +979,38 @@ const rejectEvent = async (req, res) => {
     );
 
     if (!result.affectedRows) {
-      return res.status(404).json({
+      return res.status(409).json({
         success: false,
-        message: "Pengajuan event tidak ditemukan atau sudah diproses.",
+        message: "Event sudah diproses oleh admin lain.",
       });
+    }
+
+    let notificationCreated = false;
+
+    try {
+      await db.query(
+        `INSERT INTO notifications
+          (user_id, title, message, is_read)
+         VALUES (?, ?, ?, 0)`,
+        [
+          event.organizer_id,
+          "Event Ditolak",
+          `Mohon maaf, event "${event.event_name}" ditolak oleh Super Admin. Alasan: ${reason}`,
+        ]
+      );
+
+      notificationCreated = true;
+    } catch (notificationError) {
+      console.error(
+        "REJECT EVENT NOTIFICATION ERROR:",
+        notificationError
+      );
     }
 
     return res.status(200).json({
       success: true,
       message: "Event berhasil ditolak.",
+      notification_created: notificationCreated,
     });
   } catch (error) {
     console.error("REJECT EVENT ERROR:", error);
@@ -882,6 +1021,7 @@ const rejectEvent = async (req, res) => {
     });
   }
 };
+
 
 const deleteEvent = async (req, res) => {
   try {

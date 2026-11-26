@@ -20,7 +20,6 @@ import {
   FileText,
   AlertCircle,
   ArrowLeft,
-  ShieldCheck,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
@@ -196,19 +195,22 @@ export default function OrganizerApplicationsPage() {
   ];
 
   return (
-    <div className="w-full space-y-6 pb-12 font-sans text-slate-800">
+    <div className="w-full space-y-6 pb-12 font-sans">
       
-      {/* HEADER HERO BANNER (Konsisten dengan Validasi E-Ticket) */}
+      {/* HERO HEADER (Konsisten dengan Sidebar) */}
       <motion.div
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-xl bg-[#0f172a] p-6 sm:p-8 shadow-md"
+        className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-b from-[#091626] via-[#10233D] to-[#193556] px-6 py-6 shadow-[0_10px_30px_rgba(7,18,35,0.35)] md:px-8 md:py-7"
       >
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+
         <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div>
             <Link 
               href="/superadmin/dashboard" 
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors mb-4"
+              className="inline-flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#9EB4D1] hover:text-white transition-colors mb-3"
             >
               <ArrowLeft size={14} />
               KEMBALI KE DASHBOARD
@@ -216,7 +218,7 @@ export default function OrganizerApplicationsPage() {
             <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
               Kelola Event Organizer
             </h1>
-            <p className="mt-2 text-sm text-slate-400 max-w-lg">
+            <p className="mt-2 text-[13px] text-[#9EB4D1] max-w-lg">
               Tinjau, setujui, atau tolak pendaftaran akun Event Organizer TicketVerse.
             </p>
           </div>
@@ -224,7 +226,7 @@ export default function OrganizerApplicationsPage() {
           <button
             onClick={fetchApplications}
             disabled={loading}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/10 disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#5275A5]/40 bg-white/10 px-5 py-3 text-[12.5px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/15 disabled:opacity-50"
           >
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             Refresh Data
@@ -239,11 +241,11 @@ export default function OrganizerApplicationsPage() {
             initial={{ opacity: 0, height: 0, y: -10 }}
             animate={{ opacity: 1, height: "auto", y: 0 }}
             exit={{ opacity: 0, height: 0, y: -10 }}
-            className="flex items-center gap-3 rounded-lg border border-slate-300 bg-white p-4 text-sm text-slate-800 shadow-sm"
+            className="flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 p-4 text-[12.5px] text-slate-700 shadow-sm"
           >
-            <AlertCircle size={18} className="shrink-0 text-slate-600" />
-            <span className="font-medium">{error}</span>
-            <button onClick={() => setError("")} className="ml-auto text-slate-400 hover:text-slate-900 transition-colors">
+            <AlertCircle size={18} className="shrink-0 text-slate-500" />
+            <span className="font-medium flex-1">{error}</span>
+            <button onClick={() => setError("")} className="text-slate-400 hover:text-slate-900 transition-colors">
               <X size={16} />
             </button>
           </motion.div>
@@ -254,11 +256,11 @@ export default function OrganizerApplicationsPage() {
             initial={{ opacity: 0, height: 0, y: -10 }}
             animate={{ opacity: 1, height: "auto", y: 0 }}
             exit={{ opacity: 0, height: 0, y: -10 }}
-            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-[#0f172a] p-4 text-sm text-white shadow-sm"
+            className="flex items-center gap-3 rounded-xl border border-[#5275A5]/30 bg-[#193556]/[0.06] p-4 text-[12.5px] text-[#10233D] shadow-sm"
           >
-            <CheckCircle2 size={18} className="shrink-0 text-slate-300" />
-            <span className="font-medium">{success}</span>
-            <button onClick={() => setSuccess("")} className="ml-auto text-slate-400 hover:text-white transition-colors">
+            <CheckCircle2 size={18} className="shrink-0 text-[#294A78]" />
+            <span className="font-medium flex-1">{success}</span>
+            <button onClick={() => setSuccess("")} className="text-[#294A78] hover:text-[#10233D] transition-colors">
               <X size={16} />
             </button>
           </motion.div>
@@ -277,20 +279,21 @@ export default function OrganizerApplicationsPage() {
               transition={{ delay: index * 0.05 }}
               key={tab.value}
               onClick={() => setActiveStatus(tab.value)}
-              className={`flex flex-col items-start gap-3 rounded-xl border p-4 text-left transition-all duration-200 ${
+              className={`relative overflow-hidden flex flex-col items-start gap-3 rounded-2xl border p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
                 active
-                  ? "border-[#0f172a] bg-[#0f172a] text-white shadow-md"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                  ? "border-[#5275A5]/40 bg-gradient-to-br from-[#10233D] to-[#193556] text-white shadow-[0_4px_20px_rgba(16,35,61,0.25)]"
+                  : "border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 text-slate-600 shadow-[0_2px_10px_rgba(15,23,42,0.04)]"
               }`}
             >
-              <div className={`rounded-lg p-2 ${active ? "bg-white/10 text-white" : "bg-slate-100 text-slate-500"}`}>
+              {active && <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[#8AB4F8]/10 blur-2xl" />}
+              <div className={`relative rounded-xl p-2.5 border shadow-sm ${active ? "bg-white/10 border-white/15 text-white" : "bg-[#193556]/[0.06] border-[#5275A5]/20 text-[#294A78]"}`}>
                 <Icon size={18} />
               </div>
-              <div>
-                <p className="text-sm font-semibold">
+              <div className="relative">
+                <p className={`text-sm font-bold ${active ? "text-white" : "text-[#10233D]"}`}>
                   {tab.label}
                 </p>
-                <p className={`text-xs mt-0.5 ${active ? "text-slate-300" : "text-slate-400"}`}>
+                <p className={`text-[11px] mt-0.5 font-medium ${active ? "text-[#A9C7F7]" : "text-slate-400"}`}>
                   {active ? "Filter aktif" : "Klik untuk filter"}
                 </p>
               </div>
@@ -304,12 +307,14 @@ export default function OrganizerApplicationsPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+        className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
       >
-        <div className="flex flex-col gap-4 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="flex flex-col gap-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">Daftar Pengajuan</h2>
-            <p className="mt-0.5 text-sm text-slate-500">
+            <h2 className="text-base font-bold text-[#10233D]">Daftar Pengajuan</h2>
+            <p className="mt-1 text-[12px] text-slate-500">
               {filteredApplications.length} data ditemukan
             </p>
           </div>
@@ -321,64 +326,64 @@ export default function OrganizerApplicationsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari nama atau organisasi..."
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-4 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all focus:border-[#0f172a] focus:ring-1 focus:ring-[#0f172a]"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-9 pr-4 text-[12.5px] text-slate-800 placeholder-slate-400 outline-none transition-all focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10"
             />
           </div>
         </div>
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-24 text-slate-500">
-            <Loader2 size={28} className="animate-spin text-[#0f172a]" />
-            <p className="mt-3 text-sm font-medium">Memuat data pengajuan...</p>
+            <Loader2 size={28} className="animate-spin text-[#294A78]" />
+            <p className="mt-3 text-[12.5px] font-medium">Memuat data pengajuan...</p>
           </div>
         ) : filteredApplications.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-5 py-24 text-center">
-            <div className="rounded-full bg-slate-100 p-4 mb-2">
-              <Building2 size={32} className="text-slate-400" />
+            <div className="rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.06] p-4 mb-2">
+              <Building2 size={32} className="text-[#294A78]" />
             </div>
-            <h3 className="mt-4 font-semibold text-slate-900 text-base">Tidak ada data</h3>
-            <p className="mt-1 max-w-sm text-sm text-slate-500">
+            <h3 className="mt-3 font-bold text-[#10233D] text-base">Tidak ada data</h3>
+            <p className="mt-1 max-w-sm text-[12.5px] text-slate-500">
               Tidak ada pengajuan EO yang sesuai dengan filter atau pencarian saat ini.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-left border-collapse">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
+              <thead className="bg-slate-50/70 border-b border-slate-200 text-[10px] uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-5 py-3.5 font-semibold">Pendaftar</th>
-                  <th className="px-5 py-3.5 font-semibold">Organisasi</th>
-                  <th className="px-5 py-3.5 font-semibold">Jenis</th>
-                  <th className="px-5 py-3.5 font-semibold">Tanggal</th>
-                  <th className="px-5 py-3.5 font-semibold">Status</th>
-                  <th className="px-5 py-3.5 text-center font-semibold">Aksi</th>
+                  <th className="px-5 py-4 font-bold">Pendaftar</th>
+                  <th className="px-5 py-4 font-bold">Organisasi</th>
+                  <th className="px-5 py-4 font-bold">Jenis</th>
+                  <th className="px-5 py-4 font-bold">Tanggal</th>
+                  <th className="px-5 py-4 font-bold">Status</th>
+                  <th className="px-5 py-4 text-center font-bold">Aksi</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredApplications.map((item) => (
-                  <tr key={item.id} className="hover:bg-slate-50/50 transition-colors group">
+                  <tr key={item.id} className="hover:bg-slate-50/60 transition-colors group">
                     <td className="px-5 py-4">
-                      <p className="font-medium text-slate-900 text-sm">{item.fullname}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">{item.email}</p>
+                      <p className="font-bold text-[#10233D] text-[13px]">{item.fullname}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{item.email}</p>
                     </td>
                     <td className="px-5 py-4">
-                      <p className="font-medium text-slate-900 text-sm">{item.organization_name}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">{item.responsible_name}</p>
+                      <p className="font-bold text-[#10233D] text-[13px]">{item.organization_name}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-500">{item.responsible_name}</p>
                     </td>
-                    <td className="px-5 py-4 text-sm text-slate-600">
+                    <td className="px-5 py-4 text-[12.5px] font-medium text-slate-600">
                       {formatType(item.organization_type)}
                     </td>
-                    <td className="px-5 py-4 text-sm text-slate-600">
+                    <td className="px-5 py-4 text-[12.5px] text-slate-600">
                       {formatDate(item.created_at)}
                     </td>
                     <td className="px-5 py-4">
                       <span
-                        className={`inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium border ${
+                        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
                           item.status === "approved"
-                            ? "bg-[#0f172a] text-white border-[#0f172a]"
+                            ? "bg-[#193556]/[0.06] text-[#294A78] border-[#5275A5]/30"
                             : item.status === "rejected"
                             ? "bg-slate-100 text-slate-600 border-slate-200"
-                            : "bg-white text-slate-800 border-slate-300"
+                            : "bg-amber-50 text-amber-700 border-amber-200"
                         }`}
                       >
                         {formatStatus(item.status)}
@@ -389,7 +394,7 @@ export default function OrganizerApplicationsPage() {
                         <button
                           onClick={() => setSelectedApplication(item)}
                           title="Lihat Detail"
-                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                          className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-[#193556]/[0.06] hover:text-[#294A78] transition-colors"
                         >
                           <Eye size={16} />
                         </button>
@@ -400,15 +405,14 @@ export default function OrganizerApplicationsPage() {
                               onClick={() => handleApprove(item)}
                               disabled={processingId === item.id}
                               title="Setujui"
-                              className="rounded-md bg-[#0f172a] p-1.5 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                              className="rounded-lg bg-gradient-to-b from-[#10233D] to-[#193556] p-1.5 text-white hover:from-[#193556] hover:to-[#294A78] disabled:opacity-50 transition-all shadow-sm"
                             >
                               {processingId === item.id ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                             </button>
                             <button
                               onClick={() => openRejectModal(item)}
                               disabled={processingId === item.id}
-                              title="Tolak"
-                              className="rounded-md border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 transition-colors"
+                              className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 transition-colors"
                             >
                               <XCircle size={16} />
                             </button>
@@ -426,42 +430,43 @@ export default function OrganizerApplicationsPage() {
 
       {/* MODAL DETAIL */}
       {selectedApplication && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0, scale: 0.98, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl border border-slate-200"
+            className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200"
           >
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white p-5 z-10">
+            {/* Header Modal Berwarna */}
+            <div className="sticky top-0 flex items-center justify-between border-b border-[#5275A5]/20 bg-gradient-to-r from-[#10233D] to-[#193556] p-5 z-10">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">
+                <h2 className="text-lg font-bold text-white">
                   Detail Pengajuan
                 </h2>
-                <p className="text-sm text-slate-500">Informasi pendaftaran Event Organizer</p>
+                <p className="text-[12px] text-[#9EB4D1]">Informasi pendaftaran Event Organizer</p>
               </div>
               <button
                 onClick={() => setSelectedApplication(null)}
-                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                className="rounded-lg p-2 text-white/70 hover:bg-white/10 hover:text-white transition-colors"
               >
                 <X size={20} />
               </button>
             </div>
 
             <div className="space-y-6 p-6 sm:p-8">
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">
+              <div className="rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.04] p-5">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#294A78] mb-1">
                   Nama Organisasi
                 </p>
-                <h3 className="text-xl font-bold text-slate-900">
+                <h3 className="text-xl font-black text-[#10233D]">
                   {selectedApplication.organization_name}
                 </h3>
-                <div className="mt-2 text-sm text-slate-600">
+                <div className="mt-2 text-[12.5px] font-medium text-slate-600">
                   Tipe: {formatType(selectedApplication.organization_type)}
                 </div>
               </div>
 
               <div>
-                <h3 className="mb-4 text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className="mb-4 text-[11px] font-bold text-[#294A78] uppercase tracking-wider border-b border-slate-100 pb-2">
                   Informasi Pendaftar
                 </h3>
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -475,10 +480,10 @@ export default function OrganizerApplicationsPage() {
               </div>
 
               <div>
-                <h3 className="mb-3 text-sm font-bold text-slate-900 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <h3 className="mb-3 text-[11px] font-bold text-[#294A78] uppercase tracking-wider border-b border-slate-100 pb-2">
                   Deskripsi
                 </h3>
-                <p className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                <p className="whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-4 text-[12.5px] leading-relaxed text-slate-700">
                   {selectedApplication.description || "Tidak ada deskripsi."}
                 </p>
               </div>
@@ -490,19 +495,19 @@ export default function OrganizerApplicationsPage() {
 
               {selectedApplication.rejection_reason && (
                 <div className="rounded-xl border border-slate-300 bg-slate-100 p-4">
-                  <p className="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2">
+                  <p className="text-[12.5px] font-bold text-slate-900 mb-1 flex items-center gap-2">
                     <AlertCircle size={16} /> Alasan Penolakan
                   </p>
-                  <p className="text-sm text-slate-700 leading-relaxed">{selectedApplication.rejection_reason}</p>
+                  <p className="text-[12.5px] text-slate-700 leading-relaxed">{selectedApplication.rejection_reason}</p>
                 </div>
               )}
 
               {selectedApplication.status === "pending" && (
-                <div className="flex flex-col gap-3 border-t border-slate-200 pt-6 sm:flex-row">
+                <div className="flex flex-col gap-3 border-t border-slate-100 pt-6 sm:flex-row">
                   <button
                     onClick={() => handleApprove(selectedApplication)}
                     disabled={processingId === selectedApplication.id}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0f172a] px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50 transition-colors"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-4 py-3 text-[13px] font-bold text-white shadow-md hover:from-[#193556] hover:to-[#294A78] disabled:opacity-50 transition-colors"
                   >
                     {processingId === selectedApplication.id ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                     Setujui
@@ -512,7 +517,7 @@ export default function OrganizerApplicationsPage() {
                       openRejectModal(selectedApplication);
                       setSelectedApplication(null);
                     }}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     <XCircle size={16} />
                     Tolak
@@ -526,14 +531,14 @@ export default function OrganizerApplicationsPage() {
 
       {/* MODAL REJECT */}
       {rejectApplication && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.98, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200"
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">Tolak Pengajuan</h2>
+              <h2 className="text-lg font-bold text-[#10233D]">Tolak Pengajuan</h2>
               <button
                 onClick={() => setRejectApplication(null)}
                 className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900 transition-colors"
@@ -542,37 +547,37 @@ export default function OrganizerApplicationsPage() {
               </button>
             </div>
 
-            <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-              Pengajuan dari <strong className="text-slate-900">{rejectApplication.organization_name}</strong> akan ditolak. Harap berikan alasan yang jelas.
+            <p className="mt-3 text-[13px] text-slate-600 leading-relaxed">
+              Pengajuan dari <strong className="text-[#10233D]">{rejectApplication.organization_name}</strong> akan ditolak. Harap berikan alasan yang jelas.
             </p>
 
-            <label className="mt-5 block text-sm font-bold text-slate-900">Alasan Penolakan</label>
+            <label className="mt-5 block text-[12.5px] font-bold text-[#10233D]">Alasan Penolakan</label>
             <textarea
               rows={4}
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="Contoh: Informasi legalitas organisasi belum lengkap..."
-              className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-3 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-[#0f172a] focus:ring-1 focus:ring-[#0f172a] transition-all resize-none"
+              className="mt-2 w-full rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-[13px] text-slate-800 placeholder-slate-400 outline-none focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10 transition-all resize-none"
             />
 
             <div className="mt-6 flex gap-3">
               <button
                 onClick={() => setRejectApplication(null)}
-                className="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] font-bold text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 Batal
               </button>
               <button
                 onClick={handleReject}
                 disabled={!rejectionReason.trim() || processingId === rejectApplication.id}
-                className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#0f172a] px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-4 py-3 text-[13px] font-bold text-white shadow-md hover:from-[#193556] hover:to-[#294A78] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
               >
                 {processingId === rejectApplication.id ? (
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
                   <XCircle size={16} />
                 )}
-                Tolak
+                Tolak Pengajuan
               </button>
             </div>
           </motion.div>
@@ -585,12 +590,12 @@ export default function OrganizerApplicationsPage() {
 function DetailItem({ icon: Icon, label, value }) {
   return (
     <div className="flex min-w-0 items-start gap-3">
-      <div className="rounded-lg bg-slate-100 p-2 text-slate-500">
+      <div className="rounded-lg border border-[#5275A5]/20 bg-[#193556]/[0.06] p-2 text-[#294A78]">
         <Icon size={16} />
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className="mt-0.5 break-words text-sm font-medium text-slate-900">
+        <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+        <p className="mt-0.5 break-words text-[13px] font-bold text-[#10233D]">
           {value || "-"}
         </p>
       </div>

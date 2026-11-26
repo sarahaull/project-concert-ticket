@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Wallet,
@@ -12,9 +12,9 @@ import {
   AlertCircle,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Clock3,
-  CheckCircle2,
-  XCircle,
   Download,
   Filter,
   Info,
@@ -77,18 +77,16 @@ const getPaymentStatus = (status) => {
   if (isPaid(status)) {
     return {
       label: "Berhasil",
-      className: "bg-sky-50 text-sky-700 border-sky-200",
-      dot: "bg-sky-500",
-      icon: CheckCircle2,
+      className: "border-[#8AB4F8]/30 bg-[#193556]/10 text-[#294A78]",
+      dot: "bg-[#294A78]",
     };
   }
 
   if (["pending", "unpaid", "waiting", "authorize"].includes(normalized)) {
     return {
       label: "Menunggu",
-      className: "bg-slate-100 text-slate-600 border-slate-200",
-      dot: "bg-slate-400",
-      icon: Clock3,
+      className: "border-amber-200 bg-amber-50 text-amber-700",
+      dot: "bg-amber-500",
     };
   }
 
@@ -99,19 +97,70 @@ const getPaymentStatus = (status) => {
   ) {
     return {
       label: "Gagal",
-      className: "bg-slate-100 text-slate-500 border-slate-200",
-      dot: "bg-slate-300",
-      icon: XCircle,
+      className: "border-rose-200 bg-rose-50 text-rose-700",
+      dot: "bg-rose-500",
     };
   }
 
   return {
     label: status || "Tidak diketahui",
-    className: "bg-slate-100 text-slate-600 border-slate-200",
-    dot: "bg-slate-300",
-    icon: Clock3,
+    className: "border-slate-200 bg-slate-100 text-slate-600",
+    dot: "bg-slate-400",
   };
 };
+
+function SlideShell({ children, slideRef, onPrev, onNext, current, total, onDot }) {
+  return (
+    <div className="relative">
+      <div
+        ref={slideRef}
+        className="flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between">
+        <div className="flex items-center gap-1.5">
+          {Array.from({ length: total }).map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => onDot(i)}
+              className={`h-1.5 rounded-full transition-all duration-300 ${
+                i === current
+                  ? "w-6 bg-gradient-to-r from-[#10233D] to-[#8AB4F8]"
+                  : "w-1.5 bg-slate-300 hover:bg-slate-400"
+              }`}
+              aria-label={`Slide ${i + 1}`}
+            />
+          ))}
+          <span className="ml-2 text-[11px] font-bold text-[#10233D]">
+            {current + 1} / {total}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onPrev}
+            disabled={current === 0}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-[#5275A5]/40 hover:bg-slate-50 hover:text-[#10233D] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={current === total - 1}
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:border-[#5275A5]/40 hover:bg-slate-50 hover:text-[#10233D] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function PendapatanOrganizerPage() {
   const [orders, setOrders] = useState([]);
@@ -123,6 +172,12 @@ export default function PendapatanOrganizerPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [periodFilter, setPeriodFilter] = useState("all");
   const [eventFilter, setEventFilter] = useState("all");
+
+  const [activeSlide, setActiveSlide] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const sliderRef = useRef(null);
+
+  const ITEMS_PER_SLIDE = 1;
 
   const fetchOrders = useCallback(async (isRefresh = false) => {
     try {
@@ -296,12 +351,6 @@ export default function PendapatanOrganizerPage() {
       )
     );
 
-    const failedOrders = filteredOrders.filter((order) =>
-      ["failed", "cancel", "cancelled", "expire", "expired", "deny"].includes(
-        normalizeStatus(order.payment_status)
-      )
-    );
-
     const revenue = paidOrders.reduce(
       (total, order) => total + order.subtotal,
       0
@@ -317,7 +366,6 @@ export default function PendapatanOrganizerPage() {
       transactions: paidOrders.length,
       soldTickets,
       pending: pendingOrders.length,
-      failed: failedOrders.length,
     };
   }, [filteredOrders]);
 
@@ -347,6 +395,36 @@ export default function PendapatanOrganizerPage() {
     ...monthlyRevenue.map((item) => item.revenue),
     1
   );
+
+  const totalSlides = Math.max(
+    1,
+    Math.ceil(filteredOrders.length / ITEMS_PER_SLIDE)
+  );
+
+  useEffect(() => {
+    setActiveSlide(0);
+    setCurrentPage(1);
+  }, [search, statusFilter, eventFilter, periodFilter]);
+
+  const goToSlide = (index) => {
+    if (!sliderRef.current) return;
+    const bounded = Math.max(0, Math.min(index, totalSlides - 1));
+    const width = sliderRef.current.clientWidth;
+    sliderRef.current.scrollTo({
+      left: bounded * width,
+      behavior: "smooth",
+    });
+    setActiveSlide(bounded);
+    setCurrentPage(bounded + 1);
+  };
+
+  const handleSlideScroll = () => {
+    if (!sliderRef.current) return;
+    const { scrollLeft, clientWidth } = sliderRef.current;
+    const index = Math.round(scrollLeft / clientWidth);
+    setActiveSlide(index);
+    setCurrentPage(index + 1);
+  };
 
   const handleExport = () => {
     if (filteredOrders.length === 0) return;
@@ -404,13 +482,9 @@ export default function PendapatanOrganizerPage() {
   if (loading) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center"
-        >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-            <RefreshCw size={22} className="animate-spin text-sky-600" />
+        <div className="text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/30 bg-white shadow-sm">
+            <RefreshCw size={24} className="animate-spin text-[#294A78]" />
           </div>
           <p className="mt-4 text-sm font-semibold text-slate-700">
             Memuat data pendapatan
@@ -418,19 +492,14 @@ export default function PendapatanOrganizerPage() {
           <p className="mt-1 text-xs text-slate-400">
             Menghubungkan ke server TicketVerse...
           </p>
-        </motion.div>
+        </div>
       </div>
     );
   }
 
   if (error && orders.length === 0) {
     return (
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: easePremium }}
-        className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
-      >
+      <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
           <AlertCircle size={22} />
         </div>
@@ -441,12 +510,12 @@ export default function PendapatanOrganizerPage() {
         <button
           type="button"
           onClick={() => fetchOrders()}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-4 py-2.5 text-sm font-semibold text-white shadow-md transition hover:from-[#193556] hover:to-[#294A78]"
         >
           <RefreshCw size={16} />
           Coba Lagi
         </button>
-      </motion.div>
+      </div>
     );
   }
 
@@ -457,57 +526,55 @@ export default function PendapatanOrganizerPage() {
       variants={staggerContainer}
       className="w-full min-w-0 space-y-6"
     >
-      {/* HEADER */}
-      <motion.div
-        variants={fadeUp}
-        className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end"
-      >
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-            <span>Organizer</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-sky-600">Keuangan</span>
+      {/* HERO HEADER */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-b from-[#091626] via-[#10233D] to-[#193556] px-6 py-6 shadow-[0_10px_30px_rgba(7,18,35,0.35)] md:px-8 md:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9EB4D1]">
+              <span>Organizer</span>
+              <span className="text-[#5275A5]/60">/</span>
+              <span className="text-[#A9C7F7]">Keuangan</span>
+            </div>
+
+            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[30px]">
+              Pendapatan
+            </h1>
+
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9EB4D1]">
+              Pantau pemasukan dan transaksi penjualan tiket event Anda secara
+              real-time.
+            </p>
           </div>
 
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-slate-900 sm:text-[30px]">
-            Pendapatan
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => fetchOrders(true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#5275A5]/40 bg-white/10 px-4 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
 
-          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-slate-500">
-            Pantau pemasukan dan transaksi penjualan tiket event Anda secara
-            real-time.
-          </p>
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={filteredOrders.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] font-bold text-[#10233D] shadow-lg transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download size={15} />
+              Export CSV
+            </button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <motion.button
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={() => fetchOrders(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={15}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            Refresh
-          </motion.button>
-
-          <motion.button
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={handleExport}
-            disabled={filteredOrders.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download size={15} />
-            Export CSV
-          </motion.button>
-        </div>
-      </motion.div>
+      </div>
 
       {/* ERROR REFRESH */}
       <AnimatePresence>
@@ -525,99 +592,122 @@ export default function PendapatanOrganizerPage() {
       </AnimatePresence>
 
       {/* FILTER BAR */}
-      <motion.div
-        variants={fadeUp}
-        className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100">
-            <CalendarDays size={17} />
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+              <CalendarDays size={18} />
+            </div>
+            <div>
+              <p className="text-[13px] font-semibold text-[#10233D]">
+                Periode Pendapatan
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Sesuaikan periode data yang ingin dilihat
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-[13px] font-semibold text-slate-800">
-              Periode Pendapatan
-            </p>
-            <p className="text-[11px] text-slate-400">
-              Sesuaikan periode data yang ingin dilihat
-            </p>
+
+          <div className="relative">
+            <select
+              value={periodFilter}
+              onChange={(e) => setPeriodFilter(e.target.value)}
+              className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-3 pr-10 text-[12.5px] font-medium text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:bg-white focus:ring-2 focus:ring-[#5275A5]/15 sm:w-52"
+            >
+              <option value="all">Semua Periode</option>
+              <option value="month">Bulan Ini</option>
+              <option value="last30">30 Hari Terakhir</option>
+              <option value="year">Tahun Ini</option>
+            </select>
+            <ChevronDown
+              size={15}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* STATISTICS SLIDE */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+              <TrendingUp size={15} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#10233D]">
+                Ringkasan Pendapatan
+              </h2>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Geser untuk melihat ringkasan lainnya
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="relative">
-          <select
-            value={periodFilter}
-            onChange={(e) => setPeriodFilter(e.target.value)}
-            className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-10 text-[12.5px] font-medium text-slate-700 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100 sm:w-52"
-          >
-            <option value="all">Semua Periode</option>
-            <option value="month">Bulan Ini</option>
-            <option value="last30">30 Hari Terakhir</option>
-            <option value="year">Tahun Ini</option>
-          </select>
-          <ChevronDown
-            size={15}
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-          />
+        <div className="p-5">
+          <div className="flex gap-4 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+            <div className="w-full flex-shrink-0 snap-start sm:w-[calc(50%-0.5rem)] xl:w-[calc(25%-0.75rem)]">
+              <StatCard
+                icon={<Wallet size={20} />}
+                label="Total Pendapatan"
+                value={formatRupiah(statistics.revenue)}
+                hint="Dari transaksi berhasil"
+                badge="Paid"
+                accent
+              />
+            </div>
+            <div className="w-full flex-shrink-0 snap-start sm:w-[calc(50%-0.5rem)] xl:w-[calc(25%-0.75rem)]">
+              <StatCard
+                icon={<ReceiptText size={20} />}
+                label="Transaksi Berhasil"
+                value={statistics.transactions}
+                hint="Pesanan berstatus paid"
+                badge="Orders"
+              />
+            </div>
+            <div className="w-full flex-shrink-0 snap-start sm:w-[calc(50%-0.5rem)] xl:w-[calc(25%-0.75rem)]">
+              <StatCard
+                icon={<Ticket size={20} />}
+                label="Tiket Terjual"
+                value={statistics.soldTickets.toLocaleString("id-ID")}
+                hint="Berdasarkan pesanan berhasil"
+                badge="Tickets"
+              />
+            </div>
+            <div className="w-full flex-shrink-0 snap-start sm:w-[calc(50%-0.5rem)] xl:w-[calc(25%-0.75rem)]">
+              <StatCard
+                icon={<Clock3 size={20} />}
+                label="Menunggu Pembayaran"
+                value={statistics.pending}
+                hint="Transaksi belum dibayar"
+                badge="Pending"
+              />
+            </div>
+          </div>
         </div>
-      </motion.div>
-
-      {/* STATISTICS */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          index={0}
-          icon={<Wallet size={20} />}
-          label="Total Pendapatan"
-          value={formatRupiah(statistics.revenue)}
-          hint="Dari transaksi berhasil"
-          badge="Paid"
-          accent
-        />
-
-        <StatCard
-          index={1}
-          icon={<ReceiptText size={20} />}
-          label="Transaksi Berhasil"
-          value={statistics.transactions}
-          hint="Pesanan berstatus paid"
-          badge="Orders"
-        />
-
-        <StatCard
-          index={2}
-          icon={<Ticket size={20} />}
-          label="Tiket Terjual"
-          value={statistics.soldTickets.toLocaleString("id-ID")}
-          hint="Berdasarkan pesanan berhasil"
-          badge="Tickets"
-        />
-
-        <StatCard
-          index={3}
-          icon={<Clock3 size={20} />}
-          label="Menunggu Pembayaran"
-          value={statistics.pending}
-          hint="Transaksi belum dibayar"
-          badge="Pending"
-        />
       </div>
 
       {/* CHART */}
-      <motion.section
-        variants={fadeUp}
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">
+            <h2 className="text-base font-bold text-[#10233D]">
               Grafik Pendapatan
             </h2>
-            <p className="mt-1 text-[12px] text-slate-400">
+            <p className="mt-1 text-xs text-slate-500">
               Ringkasan pendapatan bulanan tahun {new Date().getFullYear()}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-[11.5px] font-medium text-slate-500">
-            <span className="h-2.5 w-2.5 rounded-sm bg-sky-500" />
+          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+            <span className="h-2 w-2 rounded-full bg-gradient-to-b from-[#294A78] to-[#8AB4F8]" />
             Pendapatan berhasil
           </div>
         </div>
@@ -625,10 +715,10 @@ export default function PendapatanOrganizerPage() {
         <div className="p-5">
           {monthlyRevenue.every((item) => item.revenue === 0) ? (
             <div className="flex h-56 flex-col items-center justify-center text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 text-slate-400 ring-1 ring-slate-100">
-                <TrendingUp size={22} />
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+                <TrendingUp size={24} />
               </div>
-              <p className="mt-3 text-[13px] font-semibold text-slate-700">
+              <p className="mt-3 text-[13px] font-semibold text-[#10233D]">
                 Belum ada pendapatan
               </p>
               <p className="mt-1 text-[11.5px] text-slate-400">
@@ -651,7 +741,7 @@ export default function PendapatanOrganizerPage() {
                   >
                     <div className="relative flex h-full w-full items-end justify-center">
                       {item.revenue > 0 && (
-                        <div className="pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow-lg group-hover:block">
+                        <div className="pointer-events-none absolute bottom-full z-10 mb-2 hidden whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[10px] font-semibold text-white shadow-lg group-hover:block">
                           {formatRupiah(item.revenue)}
                         </div>
                       )}
@@ -664,10 +754,10 @@ export default function PendapatanOrganizerPage() {
                           delay: 0.15 + idx * 0.03,
                           ease: easePremium,
                         }}
-                        className={`w-full max-w-12 rounded-t-lg transition-colors ${
+                        className={`w-full max-w-12 overflow-hidden rounded-t-lg transition-all ${
                           isCurrentMonth
-                            ? "bg-sky-600"
-                            : "bg-sky-400 group-hover:bg-sky-600"
+                            ? "bg-gradient-to-t from-[#10233D] via-[#193556] to-[#8AB4F8] shadow-[0_4px_12px_rgba(16,35,61,0.25)]"
+                            : "bg-gradient-to-t from-[#193556]/70 to-[#8AB4F8]/70 group-hover:from-[#10233D] group-hover:to-[#A9C7F7]"
                         }`}
                         style={{
                           minHeight: item.revenue > 0 ? "5px" : "0px",
@@ -676,10 +766,8 @@ export default function PendapatanOrganizerPage() {
                     </div>
 
                     <span
-                      className={`mt-3 text-[10px] font-medium sm:text-[11px] ${
-                        isCurrentMonth
-                          ? "text-sky-700"
-                          : "text-slate-400"
+                      className={`mt-3 text-[10px] font-semibold sm:text-[11px] ${
+                        isCurrentMonth ? "text-[#10233D]" : "text-slate-400"
                       }`}
                     >
                       {item.month}
@@ -690,19 +778,18 @@ export default function PendapatanOrganizerPage() {
             </div>
           )}
         </div>
-      </motion.section>
+      </div>
 
-      {/* TABLE */}
-      <motion.section
-        variants={fadeUp}
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-      >
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 p-5 lg:flex-row lg:items-center">
+      {/* TRANSACTION SLIDE */}
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 p-5 lg:flex-row lg:items-center">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">
+            <h2 className="text-base font-bold text-[#10233D]">
               Riwayat Pendapatan
             </h2>
-            <p className="mt-1 text-[12px] text-slate-400">
+            <p className="mt-1 text-xs text-slate-500">
               Daftar transaksi dari seluruh event milik Anda
             </p>
           </div>
@@ -718,7 +805,7 @@ export default function PendapatanOrganizerPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari transaksi..."
-                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-[12px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100 sm:w-52"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-[12px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/15 sm:w-52"
               />
             </div>
 
@@ -730,7 +817,7 @@ export default function PendapatanOrganizerPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-sky-400 sm:w-40"
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-[#5275A5]/60 sm:w-40"
               >
                 <option value="all">Semua Status</option>
                 <option value="paid">Berhasil</option>
@@ -747,7 +834,7 @@ export default function PendapatanOrganizerPage() {
               <select
                 value={eventFilter}
                 onChange={(e) => setEventFilter(e.target.value)}
-                className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-sky-400 sm:w-48"
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-[#5275A5]/60 sm:w-48"
               >
                 <option value="all">Semua Event</option>
                 {eventOptions.map((event) => (
@@ -766,10 +853,10 @@ export default function PendapatanOrganizerPage() {
 
         {filteredOrders.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center px-5 py-12 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 ring-1 ring-slate-100">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
               <CircleSlash size={24} />
             </div>
-            <h3 className="mt-4 text-[13.5px] font-semibold text-slate-800">
+            <h3 className="mt-4 text-[13.5px] font-semibold text-[#10233D]">
               Tidak ada transaksi ditemukan
             </h3>
             <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-slate-400">
@@ -780,210 +867,225 @@ export default function PendapatanOrganizerPage() {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="mt-4 text-[12px] font-semibold text-sky-600 hover:text-sky-700"
+                className="mt-4 text-[12px] font-semibold text-[#294A78] hover:underline"
               >
                 Reset Filter
               </button>
             )}
           </div>
         ) : (
-          <>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[950px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70">
-                    <th className="px-5 py-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Transaksi
-                    </th>
-                    <th className="px-5 py-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Pembeli
-                    </th>
-                    <th className="px-5 py-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Event
-                    </th>
-                    <th className="px-5 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Tiket
-                    </th>
-                    <th className="px-5 py-3.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Tanggal
-                    </th>
-                    <th className="px-5 py-3.5 text-right text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Pendapatan
-                    </th>
-                    <th className="px-5 py-3.5 text-center text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
+          <div className="p-5">
+            <SlideShell
+              slideRef={sliderRef}
+              onPrev={() => goToSlide(activeSlide - 1)}
+              onNext={() => goToSlide(activeSlide + 1)}
+              current={activeSlide}
+              total={totalSlides}
+              onDot={goToSlide}
+            >
+              {filteredOrders.map((order) => {
+                const status = getPaymentStatus(order.payment_status);
 
-                <tbody className="divide-y divide-slate-100">
-                  <AnimatePresence initial={false}>
-                    {filteredOrders.map((order, idx) => {
-                      const status = getPaymentStatus(order.payment_status);
-                      const StatusIcon = status.icon;
+                return (
+                  <div
+                    key={order.id}
+                    className="w-full flex-shrink-0 snap-start"
+                    onScroll={handleSlideScroll}
+                  >
+                    {/* KARTU TRANSAKSI DENGAN WARNA */}
+                    <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-br from-white via-slate-50 to-[#193556]/[0.04] p-5 shadow-[0_4px_15px_rgba(16,35,61,0.06)] transition-all duration-300 hover:shadow-[0_8px_30px_rgba(16,35,61,0.12)]">
+                      <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-[#8AB4F8]/10 blur-2xl" />
 
-                      return (
-                        <motion.tr
-                          key={order.id}
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0 }}
-                          transition={{
-                            duration: 0.3,
-                            delay: Math.min(idx * 0.02, 0.2),
-                            ease: easePremium,
-                          }}
-                          className="transition hover:bg-slate-50/60"
+                      <div className="relative flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="text-base font-black tracking-tight text-[#10233D]">
+                            {order.order_code || `ORD-${order.id}`}
+                          </p>
+                          <p className="mt-1 text-[11px] font-medium text-slate-500">
+                            ID #{order.id} · {formatDate(order.order_date)}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${status.className}`}
                         >
-                          <td className="px-5 py-4">
-                            <p className="text-[12px] font-semibold text-slate-800">
-                              {order.order_code || `ORD-${order.id}`}
-                            </p>
-                            <p className="mt-0.5 text-[10px] text-slate-400">
-                              ID #{order.id}
-                            </p>
-                          </td>
+                          <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+                          {status.label}
+                        </span>
+                      </div>
 
-                          <td className="px-5 py-4">
-                            <p className="text-[12px] font-semibold text-slate-700">
-                              {order.fullname || "Pembeli"}
-                            </p>
-                            <p className="mt-0.5 text-[10px] text-slate-400">
-                              {order.email || "-"}
-                            </p>
-                          </td>
+                      <div className="relative mt-6 grid gap-4 sm:grid-cols-2">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Pembeli
+                          </p>
+                          <p className="mt-1.5 text-sm font-bold text-[#10233D]">
+                            {order.fullname || "Pembeli"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {order.email || "-"}
+                          </p>
+                        </div>
 
-                          <td className="px-5 py-4">
-                            <p className="max-w-48 truncate text-[12px] font-medium text-slate-700">
-                              {order.event_name}
-                            </p>
-                          </td>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Event
+                          </p>
+                          <p className="mt-1.5 truncate text-sm font-bold text-[#10233D]">
+                            {order.event_name}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {order.payment_method}
+                          </p>
+                        </div>
+                      </div>
 
-                          <td className="px-5 py-4 text-center">
-                            <span className="inline-flex rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
-                              {order.quantity}
-                            </span>
-                          </td>
+                      <div className="relative mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Tiket
+                          </p>
+                          <p className="mt-1 text-base font-black text-[#10233D]">
+                            {order.quantity}
+                          </p>
+                        </div>
 
-                          <td className="px-5 py-4">
-                            <p className="text-[11.5px] font-medium text-slate-600">
-                              {formatDate(order.order_date)}
-                            </p>
-                          </td>
+                        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Kategori
+                          </p>
+                          <p className="mt-1 truncate text-base font-black text-[#10233D]">
+                            {order.details.length}
+                          </p>
+                        </div>
 
-                          <td className="px-5 py-4 text-right">
-                            <p className="text-[12px] font-bold text-slate-800">
-                              {formatRupiah(order.subtotal)}
-                            </p>
-                          </td>
+                        {/* KOTAK PENDAPATAN DIBERI WARNA NAVY GRADIENT */}
+                        <div className="col-span-2 rounded-xl border border-[#294A78]/30 bg-gradient-to-br from-[#10233D] to-[#193556] p-3 shadow-md sm:col-span-1">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#A9C7F7]">
+                            Pendapatan
+                          </p>
+                          <p className="mt-1 break-all text-sm font-black text-white">
+                            {formatRupiah(order.subtotal)}
+                          </p>
+                        </div>
+                      </div>
 
-                          <td className="px-5 py-4 text-center">
-                            <span
-                              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold ${status.className}`}
+                      {order.details.length > 0 && (
+                        <div className="relative mt-4 space-y-2 rounded-xl border border-[#5275A5]/15 bg-[#193556]/[0.03] p-4">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Detail Tiket
+                          </p>
+                          {order.details.map((detail, i) => (
+                            <div
+                              key={i}
+                              className="flex items-center justify-between gap-2 border-b border-[#5275A5]/10 pb-2 text-[11.5px] last:border-0 last:pb-0"
                             >
-                              <StatusIcon size={11} />
-                              {status.label}
-                            </span>
-                          </td>
-                        </motion.tr>
-                      );
-                    })}
-                  </AnimatePresence>
-                </tbody>
-              </table>
-            </div>
+                              <span className="truncate font-medium text-slate-700">
+                                {detail.category_name} × {detail.quantity}
+                              </span>
+                              <span className="flex-shrink-0 font-bold text-[#10233D]">
+                                {formatRupiah(detail.subtotal)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </SlideShell>
 
-            <div className="flex flex-col justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-4 sm:flex-row sm:items-center">
-              <p className="text-[11.5px] text-slate-500">
+            <div className="mt-4 flex flex-col justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-4 py-3 text-[11.5px] text-slate-500 sm:flex-row sm:items-center sm:rounded-xl">
+              <p>
                 Menampilkan{" "}
-                <span className="font-bold text-slate-800">
+                <span className="font-bold text-[#10233D]">
                   {filteredOrders.length}
                 </span>{" "}
                 dari{" "}
-                <span className="font-bold text-slate-800">
+                <span className="font-bold text-[#10233D]">
                   {groupedOrders.length}
                 </span>{" "}
                 transaksi
               </p>
-              <p className="text-[11.5px] text-slate-500">
+              <p>
                 Total transaksi berhasil:{" "}
-                <span className="font-bold text-sky-700">
+                <span className="font-bold text-[#294A78]">
                   {statistics.transactions}
                 </span>
               </p>
             </div>
-          </>
+          </div>
         )}
-      </motion.section>
+      </div>
 
       {/* INFORMATION */}
-      <motion.div
-        variants={fadeUp}
-        className="flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50/60 p-4"
-      >
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sky-600 ring-1 ring-sky-100">
-          <Info size={16} />
+      <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/20 bg-gradient-to-br from-[#193556]/[0.05] via-white to-[#193556]/[0.03] p-4 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[#5275A5]/10 blur-2xl" />
+
+        <div className="relative flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#5275A5]/30 bg-[#193556]/[0.08] text-[#294A78]">
+            <Info size={16} />
+          </div>
+          <div>
+            <p className="text-[12px] font-bold text-[#10233D]">
+              Informasi perhitungan pendapatan
+            </p>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
+              Total pendapatan pada halaman ini dihitung dari subtotal detail
+              tiket pada pesanan dengan status pembayaran Paid. Transaksi
+              pending dan gagal tidak dimasukkan ke dalam total pendapatan.
+              Nilai ini merupakan total penjualan tiket, bukan saldo pencairan
+              dana atau nominal setelah potongan biaya layanan.
+            </p>
+          </div>
         </div>
-        <div>
-          <p className="text-[12.5px] font-semibold text-sky-900">
-            Informasi perhitungan pendapatan
-          </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-sky-900/70">
-            Total pendapatan pada halaman ini dihitung dari subtotal detail
-            tiket pada pesanan dengan status pembayaran Paid. Transaksi pending
-            dan gagal tidak dimasukkan ke dalam total pendapatan. Nilai ini
-            merupakan total penjualan tiket, bukan saldo pencairan dana atau
-            nominal setelah potongan biaya layanan.
-          </p>
-        </div>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
 
-function StatCard({ icon, label, value, hint, badge, accent = false, index = 0 }) {
+function StatCard({ icon, label, value, hint, badge, accent = false }) {
   return (
-    <motion.div
-      variants={fadeUp}
-      custom={index}
-      whileHover={{ y: -3 }}
-      transition={{ duration: 0.25, ease: easePremium }}
-      className={`rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${
-        accent ? "border-sky-200" : "border-slate-200"
+    <div
+      className={`group relative overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] ${
+        accent ? "border-[#5275A5]/30" : "border-slate-200/80"
       }`}
     >
-      <div className="flex items-center justify-between">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#5275A5]/[0.08] blur-2xl" />
+
+      <div className="relative flex items-center justify-between">
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${
+          className={`flex h-11 w-11 items-center justify-center rounded-xl border shadow-sm ${
             accent
-              ? "bg-sky-50 text-sky-600 ring-sky-100"
-              : "bg-slate-50 text-slate-600 ring-slate-100"
+              ? "border-[#5275A5]/25 bg-[#193556]/[0.08] text-[#294A78]"
+              : "border-slate-200 bg-white text-slate-600"
           }`}
         >
           {icon}
         </div>
         <span
-          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+          className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
             accent
-              ? "bg-sky-50 text-sky-700 ring-1 ring-sky-100"
-              : "bg-slate-50 text-slate-500 ring-1 ring-slate-100"
+              ? "border-[#5275A5]/25 bg-[#193556]/[0.06] text-[#294A78]"
+              : "border-slate-200 bg-slate-50 text-slate-500"
           }`}
         >
           {badge}
         </span>
       </div>
 
-      <p className="mt-5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-slate-400">
+      <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
         {label}
       </p>
       <h2
-        className={`mt-1.5 break-all text-xl font-bold tracking-tight ${
-          accent ? "text-sky-900" : "text-slate-900"
+        className={`relative mt-1.5 break-all text-xl font-bold tracking-tight ${
+          accent ? "text-[#10233D]" : "text-slate-900"
         }`}
       >
         {value}
       </h2>
-      <p className="mt-2 text-[11px] text-slate-400">{hint}</p>
-    </motion.div>
+      <p className="relative mt-2 text-[11px] text-slate-400">{hint}</p>
+    </div>
   );
 }

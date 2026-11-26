@@ -78,7 +78,8 @@ const getPaymentStatus = (status) => {
   if (isPaid(value)) {
     return {
       label: "Berhasil",
-      className: "border-sky-200 bg-sky-50 text-sky-700",
+      className: "border-[#112250]/15 bg-[#112250]/[0.06] text-[#112250]",
+      dot: "bg-[#112250]",
       icon: CheckCircle2,
     };
   }
@@ -86,7 +87,8 @@ const getPaymentStatus = (status) => {
   if (["pending", "unpaid", "waiting", "authorize"].includes(value)) {
     return {
       label: "Menunggu",
-      className: "border-slate-200 bg-slate-100 text-slate-600",
+      className: "border-slate-200 bg-slate-50 text-slate-600",
+      dot: "bg-slate-400",
       icon: Clock3,
     };
   }
@@ -99,6 +101,7 @@ const getPaymentStatus = (status) => {
     return {
       label: "Gagal",
       className: "border-slate-200 bg-slate-100 text-slate-500",
+      dot: "bg-slate-500",
       icon: AlertCircle,
     };
   }
@@ -106,6 +109,7 @@ const getPaymentStatus = (status) => {
   return {
     label: status || "Tidak diketahui",
     className: "border-slate-200 bg-slate-100 text-slate-600",
+    dot: "bg-slate-400",
     icon: Clock3,
   };
 };
@@ -418,8 +422,8 @@ export default function DataPengunjungOrganizerPage() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center"
         >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
-            <RefreshCw size={22} className="animate-spin text-sky-600" />
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white shadow-[0_4px_16px_rgba(15,23,42,0.08)] ring-1 ring-slate-200">
+            <RefreshCw size={22} className="animate-spin text-[#112250]" />
           </div>
           <p className="mt-4 text-sm font-semibold text-slate-700">
             Memuat data pengunjung
@@ -438,7 +442,7 @@ export default function DataPengunjungOrganizerPage() {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: easePremium }}
-        className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
+        className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 shadow-[0_4px_20px_rgba(15,23,42,0.06)]"
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
           <AlertCircle size={22} />
@@ -450,7 +454,7 @@ export default function DataPengunjungOrganizerPage() {
         <button
           type="button"
           onClick={() => fetchVisitors()}
-          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800"
+          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#112250] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1b3470]"
         >
           <RefreshCw size={16} />
           Coba Lagi
@@ -466,55 +470,61 @@ export default function DataPengunjungOrganizerPage() {
       variants={staggerContainer}
       className="w-full min-w-0 space-y-6"
     >
+      {/* HERO HEADER */}
       <motion.div
         variants={fadeUp}
-        className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end"
+        className="relative overflow-hidden rounded-2xl border border-[#112250]/10 bg-gradient-to-br from-[#112250] via-[#16295a] to-[#1b3470] px-6 py-6 shadow-[0_10px_30px_rgba(17,34,80,0.18)] md:px-8 md:py-7"
       >
-        <div>
-          <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-400">
-            <span>Organizer</span>
-            <span className="text-slate-300">/</span>
-            <span>Pesanan Tiket</span>
-            <span className="text-slate-300">/</span>
-            <span className="text-sky-600">Data Pengunjung</span>
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-white/5 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+          <div>
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-blue-200/70">
+              <span>Organizer</span>
+              <span className="text-blue-200/40">/</span>
+              <span>Pesanan Tiket</span>
+              <span className="text-blue-200/40">/</span>
+              <span className="text-white">Data Pengunjung</span>
+            </div>
+
+            <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[30px]">
+              Data Pengunjung
+            </h1>
+
+            <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-blue-100/80">
+              Pantau daftar pembeli dan pemesanan tiket dari seluruh event Anda.
+            </p>
           </div>
 
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-slate-900 sm:text-[30px]">
-            Data Pengunjung
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.98 }}
+              type="button"
+              onClick={() => fetchVisitors(true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              Refresh
+            </motion.button>
 
-          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-slate-500">
-            Pantau daftar pembeli dan pemesanan tiket dari seluruh event Anda.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <motion.button
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={() => fetchVisitors(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[12.5px] font-semibold text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={15}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            Refresh
-          </motion.button>
-
-          <motion.button
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.98 }}
-            type="button"
-            onClick={handleExport}
-            disabled={filteredVisitors.length === 0}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Download size={15} />
-            Export CSV
-          </motion.button>
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.98 }}
+              type="button"
+              onClick={handleExport}
+              disabled={filteredVisitors.length === 0}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-[12.5px] font-semibold text-[#112250] shadow-lg transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download size={15} />
+              Export CSV
+            </motion.button>
+          </div>
         </div>
       </motion.div>
 
@@ -524,7 +534,7 @@ export default function DataPengunjungOrganizerPage() {
             initial={{ opacity: 0, y: -8, height: 0 }}
             animate={{ opacity: 1, y: 0, height: "auto" }}
             exit={{ opacity: 0, y: -8, height: 0 }}
-            className="flex items-start gap-3 overflow-hidden rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-[12.5px] text-amber-800"
+            className="flex items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[12.5px] text-slate-700"
           >
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <p>{error}</p>
@@ -532,6 +542,7 @@ export default function DataPengunjungOrganizerPage() {
         )}
       </AnimatePresence>
 
+      {/* STATS */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           index={0}
@@ -568,136 +579,144 @@ export default function DataPengunjungOrganizerPage() {
         />
       </div>
 
+      {/* FILTER */}
       <motion.section
         variants={fadeUp}
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+        className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
       >
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-50 text-sky-600 ring-1 ring-sky-100">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
+
+        <div className="flex items-center gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-[#112250] shadow-sm">
             <Filter size={17} />
           </div>
           <div>
-            <h2 className="text-[13.5px] font-semibold text-slate-800">
+            <h2 className="text-[13.5px] font-bold tracking-tight text-[#112250]">
               Filter Pengunjung
             </h2>
-            <p className="mt-0.5 text-[11.5px] text-slate-400">
+            <p className="mt-0.5 text-[11.5px] text-slate-500">
               Cari dan sesuaikan data pengunjung yang ingin dipantau
             </p>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="relative">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nama, email, kode..."
-              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-[12px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
-            />
+        <div className="p-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="relative">
+              <Search
+                size={15}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama, email, kode..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-9 pr-3 text-[12px] text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#112250]/40 focus:bg-white focus:ring-2 focus:ring-[#112250]/10"
+              />
+            </div>
+
+            <div className="relative">
+              <Music2
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <select
+                value={eventFilter}
+                onChange={(e) => setEventFilter(e.target.value)}
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-[#112250]/40 focus:bg-white focus:ring-2 focus:ring-[#112250]/10"
+              >
+                <option value="all">Semua Event</option>
+                {eventOptions.map((event) => (
+                  <option key={event.id} value={event.id}>
+                    {event.name}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
+
+            <div className="relative">
+              <Filter
+                size={13}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-[#112250]/40 focus:bg-white focus:ring-2 focus:ring-[#112250]/10"
+              >
+                <option value="all">Semua Status</option>
+                <option value="paid">Berhasil</option>
+                <option value="pending">Menunggu</option>
+                <option value="failed">Gagal</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
+
+            <div className="relative">
+              <CalendarDays
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <select
+                value={periodFilter}
+                onChange={(e) => setPeriodFilter(e.target.value)}
+                className="w-full appearance-none rounded-xl border border-slate-200 bg-slate-50/60 py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-[#112250]/40 focus:bg-white focus:ring-2 focus:ring-[#112250]/10"
+              >
+                <option value="all">Semua Periode</option>
+                <option value="month">Bulan Ini</option>
+                <option value="last30">30 Hari Terakhir</option>
+                <option value="year">Tahun Ini</option>
+              </select>
+              <ChevronDown
+                size={14}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+            </div>
           </div>
 
-          <div className="relative">
-            <Music2
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <select
-              value={eventFilter}
-              onChange={(e) => setEventFilter(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
-            >
-              <option value="all">Semua Event</option>
-              {eventOptions.map((event) => (
-                <option key={event.id} value={event.id}>
-                  {event.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={14}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-          </div>
-
-          <div className="relative">
-            <Filter
-              size={13}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
-            >
-              <option value="all">Semua Status</option>
-              <option value="paid">Berhasil</option>
-              <option value="pending">Menunggu</option>
-              <option value="failed">Gagal</option>
-            </select>
-            <ChevronDown
-              size={14}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-          </div>
-
-          <div className="relative">
-            <CalendarDays
-              size={14}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-            <select
-              value={periodFilter}
-              onChange={(e) => setPeriodFilter(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-9 text-[12px] font-medium text-slate-600 outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
-            >
-              <option value="all">Semua Periode</option>
-              <option value="month">Bulan Ini</option>
-              <option value="last30">30 Hari Terakhir</option>
-              <option value="year">Tahun Ini</option>
-            </select>
-            <ChevronDown
-              size={14}
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-            />
-          </div>
+          {(search ||
+            eventFilter !== "all" ||
+            statusFilter !== "all" ||
+            periodFilter !== "all") && (
+            <div className="mt-3 flex justify-end">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-[11.5px] font-semibold text-[#112250] transition hover:text-[#1b3470] hover:underline"
+              >
+                Reset Filter
+              </button>
+            </div>
+          )}
         </div>
-
-        {(search ||
-          eventFilter !== "all" ||
-          statusFilter !== "all" ||
-          periodFilter !== "all") && (
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="text-[11.5px] font-semibold text-sky-600 transition hover:text-sky-700"
-            >
-              Reset Filter
-            </button>
-          </div>
-        )}
       </motion.section>
 
+      {/* TABLE */}
       <motion.section
         variants={fadeUp}
-        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+        className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
       >
-        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent" />
+
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-slate-900">
+            <h2 className="text-[15px] font-bold tracking-[-0.01em] text-[#112250]">
               Daftar Pengunjung
             </h2>
-            <p className="mt-1 text-[12px] text-slate-400">
+            <p className="mt-1 text-[12px] text-slate-500">
               Data pembeli berdasarkan transaksi pemesanan tiket
             </p>
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-lg bg-sky-50 px-3 py-2 text-[11.5px] font-semibold text-sky-700 ring-1 ring-sky-100">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-[#112250]/15 bg-[#112250]/[0.06] px-3 py-2 text-[11.5px] font-semibold text-[#112250]">
             <Users size={13} />
             {filteredVisitors.length} data ditemukan
           </div>
@@ -722,7 +741,7 @@ export default function DataPengunjungOrganizerPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-4 text-[12px] font-semibold text-sky-600 hover:text-sky-700"
+                className="mt-4 text-[12px] font-semibold text-[#112250] hover:underline"
               >
                 Reset Filter
               </button>
@@ -785,14 +804,14 @@ export default function DataPengunjungOrganizerPage() {
                           className="group transition hover:bg-slate-50/60"
                         >
                           <td className="px-4 py-4">
-                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md bg-slate-100 px-1.5 text-[11px] font-bold text-slate-600 group-hover:bg-sky-50 group-hover:text-sky-700">
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-slate-200 bg-white px-1.5 text-[11px] font-bold text-slate-600 group-hover:border-[#112250]/20 group-hover:bg-[#112250]/[0.06] group-hover:text-[#112250]">
                               {rowNumber}
                             </span>
                           </td>
 
                           <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-100">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#112250]/10 bg-[#112250]/[0.06] text-[#112250]">
                                 <UserRound size={16} />
                               </div>
                               <div className="min-w-0">
@@ -827,13 +846,13 @@ export default function DataPengunjungOrganizerPage() {
                           </td>
 
                           <td className="px-5 py-4">
-                            <span className="inline-flex rounded-md bg-slate-100 px-2 py-1 text-[10.5px] font-semibold text-slate-600">
+                            <span className="inline-flex rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-semibold text-slate-600">
                               {visitor.categoryName}
                             </span>
                           </td>
 
                           <td className="px-5 py-4 text-center">
-                            <span className="inline-flex min-w-8 justify-center rounded-md bg-sky-50 px-2 py-1 text-[11.5px] font-bold text-sky-700">
+                            <span className="inline-flex min-w-8 justify-center rounded-md border border-[#112250]/15 bg-[#112250]/[0.06] px-2 py-1 text-[11.5px] font-bold text-[#112250]">
                               {visitor.quantity}
                             </span>
                           </td>
@@ -848,7 +867,9 @@ export default function DataPengunjungOrganizerPage() {
                             <span
                               className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[10px] font-semibold ${status.className}`}
                             >
-                              <StatusIcon size={11} />
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
+                              />
                               {status.label}
                             </span>
                           </td>
@@ -860,7 +881,7 @@ export default function DataPengunjungOrganizerPage() {
                               type="button"
                               onClick={() => setSelectedVisitor(visitor)}
                               title="Lihat detail pengunjung"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-600"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-[#112250]/30 hover:bg-[#112250]/[0.06] hover:text-[#112250]"
                             >
                               <Eye size={15} />
                             </motion.button>
@@ -893,7 +914,7 @@ export default function DataPengunjungOrganizerPage() {
                     <select
                       value={pageSize}
                       onChange={(e) => setPageSize(Number(e.target.value))}
-                      className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-7 text-[11px] font-semibold text-slate-700 outline-none focus:border-sky-400"
+                      className="appearance-none rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-7 text-[11px] font-semibold text-slate-700 outline-none focus:border-[#112250]/40"
                     >
                       {PAGE_SIZE_OPTIONS.map((size) => (
                         <option key={size} value={size}>
@@ -933,7 +954,7 @@ export default function DataPengunjungOrganizerPage() {
                     onClick={() => setCurrentPage(page)}
                     className={`inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[11.5px] font-semibold transition ${
                       page === currentPage
-                        ? "bg-slate-900 text-white shadow-sm"
+                        ? "bg-[#112250] text-white shadow-sm"
                         : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900"
                     }`}
                   >
@@ -960,18 +981,19 @@ export default function DataPengunjungOrganizerPage() {
         )}
       </motion.section>
 
+      {/* INFO NOTE */}
       <motion.div
         variants={fadeUp}
-        className="flex items-start gap-3 rounded-2xl border border-sky-100 bg-sky-50/60 p-4"
+        className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 shadow-[0_2px_8px_rgba(15,23,42,0.04)]"
       >
-        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-sky-600 ring-1 ring-sky-100">
+        <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#112250]/10 bg-[#112250]/[0.06] text-[#112250]">
           <Info size={16} />
         </div>
         <div>
-          <p className="text-[12.5px] font-semibold text-sky-900">
+          <p className="text-[12.5px] font-semibold text-[#112250]">
             Informasi monitoring pengunjung
           </p>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-sky-900/70">
+          <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">
             Halaman ini hanya digunakan untuk memantau data pembeli dan pesanan
             tiket. Data pembeli ditampilkan berdasarkan transaksi yang
             dikembalikan backend. Jumlah pembeli pada ringkasan dihitung dari
@@ -980,6 +1002,7 @@ export default function DataPengunjungOrganizerPage() {
         </div>
       </motion.div>
 
+      {/* MODAL */}
       <AnimatePresence>
         {selectedVisitor && (
           <motion.div
@@ -1000,30 +1023,34 @@ export default function DataPengunjungOrganizerPage() {
               className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                <div>
-                  <h3 className="text-[15px] font-semibold text-slate-900">
-                    Detail Pengunjung
-                  </h3>
-                  <p className="mt-0.5 text-[11.5px] text-slate-400">
-                    Informasi pesanan dan pembeli
-                  </p>
-                </div>
+              <div className="relative overflow-hidden border-b border-slate-100 bg-gradient-to-br from-[#112250] via-[#16295a] to-[#1b3470] px-5 py-4">
+                <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-white/5 blur-2xl" />
 
-                <motion.button
-                  whileHover={{ rotate: 90, scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  type="button"
-                  onClick={() => setSelectedVisitor(null)}
-                  className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <X size={18} />
-                </motion.button>
+                <div className="relative flex items-center justify-between">
+                  <div>
+                    <h3 className="text-[15px] font-bold text-white">
+                      Detail Pengunjung
+                    </h3>
+                    <p className="mt-0.5 text-[11.5px] text-blue-100/70">
+                      Informasi pesanan dan pembeli
+                    </p>
+                  </div>
+
+                  <motion.button
+                    whileHover={{ rotate: 90, scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                    type="button"
+                    onClick={() => setSelectedVisitor(null)}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg text-white/70 transition hover:bg-white/10 hover:text-white"
+                  >
+                    <X size={18} />
+                  </motion.button>
+                </div>
               </div>
 
               <div className="max-h-[70vh] space-y-5 overflow-y-auto p-5">
-                <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+                <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#112250]/[0.08] text-[#112250]">
                     <UserRound size={22} />
                   </div>
                   <div className="min-w-0">
@@ -1041,7 +1068,7 @@ export default function DataPengunjungOrganizerPage() {
                     Informasi Pesanan
                   </h4>
 
-                  <div className="space-y-2.5">
+                  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5">
                     <DetailRow
                       label="Kode Pesanan"
                       value={
@@ -1076,20 +1103,18 @@ export default function DataPengunjungOrganizerPage() {
                   </div>
                 </div>
 
-                <div className="h-px bg-slate-100" />
-
                 <div>
                   <h4 className="mb-3 text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-400">
                     Informasi Event
                   </h4>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-white to-slate-50/60 p-4">
                     <p className="text-[13px] font-semibold text-slate-900">
                       {selectedVisitor.eventName}
                     </p>
 
                     <div className="mt-3 flex items-center gap-2 text-[11.5px] text-slate-500">
-                      <CalendarDays size={14} className="text-sky-500" />
+                      <CalendarDays size={14} className="text-[#112250]" />
                       {formatDateTime(
                         selectedVisitor.eventDate,
                         selectedVisitor.eventTime
@@ -1097,7 +1122,7 @@ export default function DataPengunjungOrganizerPage() {
                     </div>
 
                     <div className="mt-2 flex items-center gap-2 text-[11.5px] text-slate-500">
-                      <Ticket size={14} className="text-sky-500" />
+                      <Ticket size={14} className="text-[#112250]" />
                       {selectedVisitor.categoryName}
                     </div>
                   </div>
@@ -1110,7 +1135,7 @@ export default function DataPengunjungOrganizerPage() {
                   whileTap={{ scale: 0.98 }}
                   type="button"
                   onClick={() => setSelectedVisitor(null)}
-                  className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
+                  className="w-full rounded-xl bg-[#112250] px-4 py-2.5 text-[12px] font-semibold text-white transition hover:bg-[#1b3470]"
                 >
                   Tutup Detail
                 </motion.button>
@@ -1130,42 +1155,44 @@ function StatCard({ icon, label, value, hint, badge, accent = false, index = 0 }
       custom={index}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.25, ease: easePremium }}
-      className={`rounded-2xl border bg-white p-5 shadow-sm transition-shadow hover:shadow-md ${
-        accent ? "border-sky-200" : "border-slate-200"
+      className={`group relative overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)] ${
+        accent ? "border-[#112250]/20" : "border-slate-200/80"
       }`}
     >
-      <div className="flex items-center justify-between">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#112250]/[0.04] blur-2xl" />
+
+      <div className="relative flex items-center justify-between">
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-xl ring-1 ${
+          className={`flex h-11 w-11 items-center justify-center rounded-xl border shadow-sm ${
             accent
-              ? "bg-sky-50 text-sky-600 ring-sky-100"
-              : "bg-slate-50 text-slate-600 ring-slate-100"
+              ? "border-[#112250]/15 bg-[#112250]/[0.08] text-[#112250]"
+              : "border-slate-200 bg-white text-slate-600"
           }`}
         >
           {icon}
         </div>
         <span
-          className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${
+          className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold ${
             accent
-              ? "bg-sky-50 text-sky-700 ring-1 ring-sky-100"
-              : "bg-slate-50 text-slate-500 ring-1 ring-slate-100"
+              ? "border-[#112250]/15 bg-[#112250]/[0.06] text-[#112250]"
+              : "border-slate-200 bg-slate-50 text-slate-500"
           }`}
         >
           {badge}
         </span>
       </div>
 
-      <p className="mt-5 text-[11.5px] font-medium uppercase tracking-[0.05em] text-slate-400">
+      <p className="relative mt-5 text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
         {label}
       </p>
       <h2
-        className={`mt-1.5 text-xl font-bold tracking-tight ${
-          accent ? "text-sky-900" : "text-slate-900"
+        className={`relative mt-1.5 text-[24px] font-bold tracking-tight ${
+          accent ? "text-[#112250]" : "text-slate-900"
         }`}
       >
         {value}
       </h2>
-      <p className="mt-2 text-[11px] text-slate-400">{hint}</p>
+      <p className="relative mt-2 text-[11px] text-slate-400">{hint}</p>
     </motion.div>
   );
 }

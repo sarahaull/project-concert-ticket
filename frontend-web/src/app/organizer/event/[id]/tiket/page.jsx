@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -41,7 +40,7 @@ const INITIAL_FORM = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#3B507D] focus:ring-4 focus:ring-[#3B507D]/10 disabled:bg-slate-50";
+  "w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#5275A5]/60 focus:bg-white focus:ring-4 focus:ring-[#5275A5]/10 disabled:bg-slate-50";
 
 const labelClass =
   "mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500";
@@ -394,10 +393,9 @@ export default function KelolaTiketEventPage() {
     return (
       <div className="flex min-h-[65vh] items-center justify-center">
         <div className="text-center">
-          <Loader2
-            size={35}
-            className="mx-auto animate-spin text-[#23354D]"
-          />
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#5275A5]/30 bg-white shadow-[0_4px_16px_rgba(15,23,42,0.08)]">
+            <Loader2 size={26} className="animate-spin text-[#294A78]" />
+          </div>
 
           <p className="mt-4 text-sm font-medium text-slate-500">
             Memuat data event dan tiket...
@@ -408,63 +406,68 @@ export default function KelolaTiketEventPage() {
   }
 
   return (
-    <div className="w-full min-w-0 space-y-6 pb-10 text-[#0F172A]">
-      {/* HEADER */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex items-start gap-4">
-          <Link
-            href="/organizer/event"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
-          >
-            <ArrowLeft size={19} />
-          </Link>
+    <div className="w-full min-w-0 space-y-6 pb-10">
+      {/* HERO HEADER */}
+      <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-b from-[#091626] via-[#10233D] to-[#193556] px-6 py-6 shadow-[0_10px_30px_rgba(7,18,35,0.35)] md:px-8 md:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-[#8AB4F8]/10 blur-3xl" />
 
-          <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-[#495B7D]">
-              <span>Organizer</span>
-              <span>/</span>
-              <span>Events</span>
-              <span>/</span>
-              <span>Kelola Tiket</span>
+        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-4">
+            <Link
+              href="/organizer/event"
+              className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/40 bg-white/10 text-white backdrop-blur-sm transition hover:bg-white/15"
+            >
+              <ArrowLeft size={18} />
+            </Link>
+
+            <div>
+              <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9EB4D1]">
+                <span>Organizer</span>
+                <span className="text-[#5275A5]/60">/</span>
+                <span>Events</span>
+                <span className="text-[#5275A5]/60">/</span>
+                <span className="text-[#A9C7F7]">Kelola Tiket</span>
+              </div>
+
+              <h1 className="text-[24px] font-bold leading-tight tracking-[-0.02em] text-white sm:text-[28px]">
+                Kelola Tiket
+              </h1>
+
+              <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#9EB4D1]">
+                Atur kategori, harga, kuota, dan denah tiket event.
+              </p>
             </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-[#0D1F42] sm:text-3xl">
-              Kelola Tiket
-            </h1>
-
-            <p className="mt-1 text-sm text-slate-500">
-              Atur kategori, harga, kuota, dan denah tiket event.
-            </p>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={loadData}
-          disabled={loading}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={16}
-            className={loading ? "animate-spin" : ""}
-          />
-          Refresh Data
-        </button>
+          <button
+            type="button"
+            onClick={loadData}
+            disabled={loading}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#5275A5]/40 bg-white/10 px-4 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={16}
+              className={loading ? "animate-spin" : ""}
+            />
+            Refresh Data
+          </button>
+        </div>
       </div>
 
       {/* NOTIFICATION */}
       {notification.message && (
         <div
-          className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium ${
+          className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-[12.5px] font-medium ${
             notification.type === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-red-200 bg-red-50 text-red-700"
+              ? "border-[#5275A5]/30 bg-[#193556]/[0.06] text-[#10233D]"
+              : "border-slate-300 bg-slate-100 text-slate-700"
           }`}
         >
           {notification.type === "success" ? (
-            <CheckCircle2 size={19} />
+            <CheckCircle2 size={18} className="text-[#294A78]" />
           ) : (
-            <AlertCircle size={19} />
+            <AlertCircle size={18} />
           )}
 
           <span className="flex-1">{notification.message}</span>
@@ -472,17 +475,20 @@ export default function KelolaTiketEventPage() {
           <button
             type="button"
             onClick={() => setNotification({ type: "", message: "" })}
+            className="opacity-60 transition hover:opacity-100"
           >
-            <X size={17} />
+            <X size={16} />
           </button>
         </div>
       )}
 
       {/* EVENT INFORMATION */}
       {event && (
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <section className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
           <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-            <div className="h-28 w-24 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+            <div className="h-28 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
               {event.poster ? (
                 <img
                   src={
@@ -504,43 +510,43 @@ export default function KelolaTiketEventPage() {
 
             <div className="min-w-0 flex-1">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[#EFF2F7] px-3 py-1 text-[11px] font-bold text-[#23354D]">
-                  EVENT
+                <span className="rounded-full border border-[#5275A5]/20 bg-[#193556]/[0.06] px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[#10233D]">
+                  Event
                 </span>
 
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700">
+                <span className="rounded-full border border-[#5275A5]/20 bg-[#193556]/[0.06] px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[#294A78]">
                   {event.status || "Belum ada status"}
                 </span>
               </div>
 
-              <h2 className="text-xl font-bold text-[#0D1F42]">
+              <h2 className="text-xl font-bold text-[#10233D]">
                 {event.event_name || "Nama Event"}
               </h2>
 
               <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs font-medium text-slate-500">
                 <span className="flex items-center gap-2">
-                  <CalendarDays size={15} />
+                  <CalendarDays size={15} className="text-[#294A78]" />
                   {formatDate(event.event_date)}
                 </span>
 
                 <span className="flex items-center gap-2">
-                  <Music size={15} />
+                  <Music size={15} className="text-[#294A78]" />
                   {event.event_time || "-"}
                 </span>
 
                 <span className="flex items-center gap-2">
-                  <Tag size={15} />
+                  <Tag size={15} className="text-[#294A78]" />
                   ID Event: {event.id}
                 </span>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#F5F7FA] px-5 py-4 sm:min-w-36">
-              <p className="text-xs font-semibold text-slate-500">
+            <div className="rounded-xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white px-5 py-4 sm:min-w-36">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Total Kategori
               </p>
 
-              <p className="mt-1 text-3xl font-bold text-[#0D1F42]">
+              <p className="mt-1 text-3xl font-bold text-[#10233D]">
                 {categories.length}
               </p>
 
@@ -588,11 +594,13 @@ export default function KelolaTiketEventPage() {
       {showForm && (
         <section
           id="ticket-category-form"
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+          className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-6 py-5">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+          <div className="flex items-center justify-between border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-6 py-5">
             <div>
-              <h2 className="text-base font-bold text-[#0D1F42]">
+              <h2 className="text-base font-bold text-[#10233D]">
                 {editingId ? "Edit Kategori Tiket" : "Tambah Kategori Tiket"}
               </h2>
 
@@ -614,9 +622,7 @@ export default function KelolaTiketEventPage() {
           <form onSubmit={handleSubmit} className="p-6">
             <div className="grid gap-5 md:grid-cols-3">
               <div>
-                <label className={labelClass}>
-                  Nama Kategori *
-                </label>
+                <label className={labelClass}>Nama Kategori *</label>
 
                 <div className="relative">
                   <Tag
@@ -638,9 +644,7 @@ export default function KelolaTiketEventPage() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Harga Tiket (Rupiah) *
-                </label>
+                <label className={labelClass}>Harga Tiket (Rupiah) *</label>
 
                 <div className="relative">
                   <Wallet
@@ -663,9 +667,7 @@ export default function KelolaTiketEventPage() {
               </div>
 
               <div>
-                <label className={labelClass}>
-                  Kuota Tiket *
-                </label>
+                <label className={labelClass}>Kuota Tiket *</label>
 
                 <div className="relative">
                   <Users
@@ -689,21 +691,19 @@ export default function KelolaTiketEventPage() {
             </div>
 
             {form.price !== "" && form.quota !== "" && (
-              <div className="mt-5 rounded-xl border border-[#8BA3C5]/30 bg-[#F0F3F8] p-4">
-                <p className="text-xs font-semibold text-[#495B7D]">
+              <div className="mt-5 rounded-xl border border-[#5275A5]/25 bg-[#193556]/[0.04] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#294A78]">
                   Estimasi pendapatan maksimal kategori
                 </p>
 
-                <p className="mt-1 text-xl font-bold text-[#0D1F42]">
-                  {formatRupiah(
-                    Number(form.price) * Number(form.quota)
-                  )}
+                <p className="mt-1 text-xl font-bold text-[#10233D]">
+                  {formatRupiah(Number(form.price) * Number(form.quota))}
                 </p>
               </div>
             )}
 
             {formError && (
-              <div className="mt-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <div className="mt-5 flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-100 px-4 py-3 text-sm text-slate-700">
                 <AlertCircle size={17} />
                 {formError}
               </div>
@@ -722,7 +722,7 @@ export default function KelolaTiketEventPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center justify-center gap-2 rounded-xl bg-[#0D1F42] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#23354D] disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-6 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(16,35,61,0.35)] transition hover:from-[#193556] hover:to-[#294A78] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving ? (
                   <>
@@ -742,10 +742,12 @@ export default function KelolaTiketEventPage() {
       )}
 
       {/* DAFTAR KATEGORI */}
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
+      <section className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/40 to-transparent" />
+
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-5 sm:flex-row sm:items-center sm:px-6">
           <div>
-            <h2 className="text-base font-bold text-[#0D1F42]">
+            <h2 className="text-base font-bold text-[#10233D]">
               Daftar Kategori Tiket
             </h2>
 
@@ -758,7 +760,7 @@ export default function KelolaTiketEventPage() {
             type="button"
             onClick={openAddForm}
             disabled={!event || showForm}
-            className="flex items-center justify-center gap-2 rounded-xl bg-[#0D1F42] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#23354D] disabled:opacity-50"
+            className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-5 py-3 text-sm font-bold text-white shadow-[0_6px_16px_rgba(16,35,61,0.35)] transition hover:from-[#193556] hover:to-[#294A78] disabled:opacity-50"
           >
             <Plus size={18} />
             Tambah Kategori
@@ -784,18 +786,15 @@ export default function KelolaTiketEventPage() {
 
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2
-              size={28}
-              className="animate-spin text-[#23354D]"
-            />
+            <Loader2 size={28} className="animate-spin text-[#294A78]" />
           </div>
         ) : categories.length === 0 ? (
           <div className="px-5 py-20 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F0F3F8] text-[#495B7D]">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
               <Ticket size={30} />
             </div>
 
-            <h3 className="mt-5 text-base font-bold text-[#0D1F42]">
+            <h3 className="mt-5 text-base font-bold text-[#10233D]">
               Belum Ada Kategori Tiket
             </h3>
 
@@ -807,7 +806,7 @@ export default function KelolaTiketEventPage() {
             <button
               type="button"
               onClick={openAddForm}
-              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0D1F42] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#23354D]"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-5 py-3 text-sm font-bold text-white transition hover:from-[#193556] hover:to-[#294A78]"
             >
               <Plus size={17} />
               Buat Kategori Pertama
@@ -822,7 +821,7 @@ export default function KelolaTiketEventPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[1000px] text-left">
                 <thead>
-                  <tr className="bg-[#F8FAFC] text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <tr className="bg-slate-50/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="px-6 py-4">Kategori</th>
                     <th className="px-6 py-4">Harga Tiket</th>
                     <th className="px-6 py-4">Total Kuota</th>
@@ -836,32 +835,28 @@ export default function KelolaTiketEventPage() {
                 <tbody className="divide-y divide-slate-100">
                   {filteredCategories.map((category) => {
                     const quota = Number(category.quota || 0);
-                    const remaining = Number(
-                      category.remaining_ticket || 0
-                    );
+                    const remaining = Number(category.remaining_ticket || 0);
 
                     const sold = Math.max(0, quota - remaining);
 
                     const percentage =
-                      quota > 0
-                        ? Math.min(100, (sold / quota) * 100)
-                        : 0;
+                      quota > 0 ? Math.min(100, (sold / quota) * 100) : 0;
 
                     const soldOut = remaining <= 0;
 
                     return (
                       <tr
                         key={category.id}
-                        className="transition hover:bg-slate-50/80"
+                        className="transition hover:bg-slate-50/70"
                       >
                         <td className="px-6 py-5">
                           <div className="flex items-center gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF2F7] text-[#23354D]">
-                              <Ticket size={19} />
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]">
+                              <Ticket size={18} />
                             </div>
 
                             <div>
-                              <p className="text-sm font-bold text-[#0D1F42]">
+                              <p className="text-sm font-bold text-[#10233D]">
                                 {category.category_name}
                               </p>
 
@@ -873,7 +868,7 @@ export default function KelolaTiketEventPage() {
                         </td>
 
                         <td className="px-6 py-5">
-                          <p className="text-sm font-bold text-[#0D1F42]">
+                          <p className="text-sm font-bold text-[#10233D]">
                             {formatRupiah(category.price)}
                           </p>
                         </td>
@@ -889,69 +884,67 @@ export default function KelolaTiketEventPage() {
 
                           <div className="mt-2 h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
                             <div
-                              className="h-full rounded-full bg-[#495B7D]"
+                              className="h-full rounded-full bg-gradient-to-r from-[#294A78] to-[#8AB4F8]"
                               style={{ width: `${percentage}%` }}
                             />
                           </div>
                         </td>
 
                         <td className="px-6 py-5">
-                          <span className="text-sm font-bold text-[#0D1F42]">
+                          <span className="text-sm font-bold text-[#10233D]">
                             {remaining.toLocaleString("id-ID")}
                           </span>
                         </td>
 
                         <td className="px-6 py-5">
                           <span
-                            className={`inline-flex rounded-full px-3 py-1.5 text-[10px] font-bold ${
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider ${
                               soldOut
-                                ? "bg-red-50 text-red-600"
-                                : "bg-emerald-50 text-emerald-700"
+                                ? "border-slate-300 bg-slate-100 text-slate-600"
+                                : "border-[#5275A5]/25 bg-[#193556]/[0.06] text-[#294A78]"
                             }`}
                           >
-                            {soldOut ? "HABIS" : "TERSEDIA"}
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${
+                                soldOut ? "bg-slate-400" : "bg-[#294A78]"
+                              }`}
+                            />
+                            {soldOut ? "Habis" : "Tersedia"}
                           </span>
                         </td>
 
-                        {/* AKSI KATEGORI */}
                         <td className="px-6 py-5">
                           <div className="flex justify-end gap-2">
-                            {/* ATUR DENAH */}
                             <Link
                               href={`/organizer/event/${eventId}/denah-kursi?categoryId=${encodeURIComponent(
                                 category.id
                               )}`}
                               title={`Atur denah ${category.category_name}`}
-                              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100"
+                              className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#5275A5]/30 bg-[#193556]/[0.06] px-3 text-xs font-bold text-[#294A78] transition hover:border-[#5275A5]/50 hover:bg-[#193556]/[0.1]"
                             >
                               <Map size={15} />
                               <span>Atur Denah</span>
                             </Link>
 
-                            {/* EDIT */}
                             <button
                               type="button"
                               title="Edit kategori"
                               onClick={() => openEditForm(category)}
                               disabled={Boolean(deletingId)}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#8BA3C5] hover:bg-[#F0F3F8] hover:text-[#23354D]"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#5275A5]/40 hover:bg-[#193556]/[0.06] hover:text-[#294A78]"
                             >
                               <Pencil size={16} />
                             </button>
 
-                            {/* HAPUS */}
                             <button
                               type="button"
                               title="Hapus kategori"
                               onClick={() => handleDelete(category)}
                               disabled={Boolean(deletingId)}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
                             >
                               {deletingId === category.id ? (
-                                <Loader2
-                                  size={16}
-                                  className="animate-spin"
-                                />
+                                <Loader2 size={16} className="animate-spin" />
                               ) : (
                                 <Trash2 size={16} />
                               )}
@@ -965,7 +958,7 @@ export default function KelolaTiketEventPage() {
               </table>
             </div>
 
-            <div className="flex flex-col justify-between gap-2 border-t border-slate-100 px-6 py-4 text-xs text-slate-500 sm:flex-row">
+            <div className="flex flex-col justify-between gap-2 border-t border-slate-100 bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:flex-row">
               <span>
                 Menampilkan {filteredCategories.length} dari{" "}
                 {categories.length} kategori tiket
@@ -973,7 +966,7 @@ export default function KelolaTiketEventPage() {
 
               <span>
                 Total tiket tersedia:{" "}
-                <strong className="text-[#0D1F42]">
+                <strong className="text-[#10233D]">
                   {statistics.remaining.toLocaleString("id-ID")}
                 </strong>
               </span>
@@ -983,14 +976,16 @@ export default function KelolaTiketEventPage() {
       </section>
 
       {/* INFORMASI */}
-      <div className="rounded-2xl border border-[#8BA3C5]/30 bg-[#F0F3F8] p-5">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#23354D] text-white">
-            <CircleDollarSign size={19} />
+      <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/20 bg-gradient-to-br from-[#193556]/[0.05] via-white to-[#193556]/[0.03] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#5275A5]/10 blur-2xl" />
+
+        <div className="relative flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/30 bg-[#193556]/[0.08] text-[#294A78]">
+            <CircleDollarSign size={18} />
           </div>
 
           <div>
-            <h3 className="text-sm font-bold text-[#0D1F42]">
+            <h3 className="text-sm font-bold text-[#10233D]">
               Informasi Pengelolaan Tiket
             </h3>
 
@@ -1016,28 +1011,28 @@ function StatCard({
   compact = false,
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md">
-      <div className="flex items-start justify-between gap-3">
+    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-slate-50 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.08)]">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#5275A5]/[0.08] blur-2xl" />
+
+      <div className="relative flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-slate-500">
+          <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-500">
             {label}
           </p>
 
           <p
-            className={`mt-3 break-words font-bold tracking-tight text-[#0D1F42] ${
+            className={`mt-3 break-words font-bold tracking-tight text-[#10233D] ${
               compact ? "text-lg sm:text-xl" : "text-2xl"
             }`}
           >
             {value}
           </p>
 
-          <p className="mt-2 text-[11px] text-slate-400">
-            {description}
-          </p>
+          <p className="mt-2 text-[11px] text-slate-400">{description}</p>
         </div>
 
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF2F7] text-[#23354D]">
-          <Icon size={21} />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78] shadow-sm">
+          <Icon size={20} />
         </div>
       </div>
     </div>

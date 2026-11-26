@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const bcrypt = require("bcryptjs");
 
 const getOrganizerId = (req) => {
   return req.user?.id || req.user?.userId || req.user?.user_id;
@@ -702,12 +703,115 @@ const reviewOrganizerApplication = async (req, res) => {
   }
 };
 
+
+const changePassword = async (req, res) => {
+  try {
+    const organizerId =
+      req.user?.id || req.user?.userId || req.user?.user_id;
+
+    if (!organizerId) {
+      return res.status(401).json({
+        success: false,
+        message: "User belum terautentikasi.",
+      });
+    }
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    } = req.body;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Semua kolom password wajib diisi.",
+      });
+    }
+
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password baru minimal 8 karakter.",
+      });
+    }
+
+    if (newPassword === currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Password baru harus berbeda dari password lama.",
+      });
+    }
+
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Konfirmasi password tidak cocok.",
+      });
+    }
+
+    const [users] = await db.query(
+      `SELECT id, password
+       FROM users
+       WHERE id = ?
+       AND role = 'event_organizer'
+       LIMIT 1`,
+      [organizerId]
+    );
+
+    if (!users.length) {
+      return res.status(404).json({
+        success: false,
+        message: "Akun Event Organizer tidak ditemukan.",
+      });
+    }
+
+    const user = users[0];
+
+    const isPasswordValid = await bcrypt.compare(
+      currentPassword,
+      user.password
+    );
+
+    if (!isPasswordValid) {
+      return res.status(400).json({
+        success: false,
+        message: "Password lama yang kamu masukkan salah.",
+      });
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await db.query(
+      `UPDATE users
+       SET password = ?
+       WHERE id = ?
+       AND role = 'event_organizer'`,
+      [hashedPassword, organizerId]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Password berhasil diperbarui.",
+    });
+  } catch (error) {
+    console.error("CHANGE ORGANIZER PASSWORD:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Terjadi kesalahan saat mengubah password.",
+    });
+  }
+};
+
+
 module.exports = {
   getProfile,
   updateProfile,
   getEventStats,
   getMyEvents,
   getEventBookings,
+  changePassword,
 
   getOrganizerApplication,
   submitOrganizerApplication,
