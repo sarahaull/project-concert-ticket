@@ -1,23 +1,53 @@
 
+import React from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+const COLORS = {
+  background: "#FFFFFF",
+};
 
 export default function RootLayout() {
   return (
-    <>
-      <StatusBar style="dark" />
+    <SafeAreaProvider>
+      <StatusBar
+        style="dark"
+        backgroundColor={COLORS.background}
+        translucent={false}
+      />
+
       <Stack
         screenOptions={{
           headerShown: false,
           animation: "fade",
           contentStyle: {
-            backgroundColor: "#FFFFFF",
+            backgroundColor: COLORS.background,
           },
+          gestureEnabled: true,
         }}
       >
-        <Stack.Screen name="index" />
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(auth)" />
+        <Stack.Screen
+          name="index"
+          options={{
+            headerShown: false,
+          }}
+        />
+
+        <Stack.Screen
+          name="(auth)"
+          options={{
+            headerShown: false,
+          }}
+        />
+
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            headerShown: false,
+          }}
+        />
+
         <Stack.Screen name="bookings" />
         <Stack.Screen name="categories" />
         <Stack.Screen name="checkout" />
@@ -28,6 +58,6 @@ export default function RootLayout() {
         <Stack.Screen name="profile" />
         <Stack.Screen name="reviews" />
       </Stack>
-    </>
+    </SafeAreaProvider>
   );
 }

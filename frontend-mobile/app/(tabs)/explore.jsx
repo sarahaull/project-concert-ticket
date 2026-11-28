@@ -19,40 +19,46 @@ import { COLORS } from "../../src/constants/colors";
 
 const FILTERS = ["Semua", "Musik", "Festival", "Konser", "Lainnya"];
 
-// Base URL sepenuhnya diambil dari environment variable.
-// Tidak ada fallback / hardcode URL di sini.
 const API_BASE_URL = String(
   process.env.EXPO_PUBLIC_API_URL || ""
 ).replace(/\/+$/, "");
 
 const API_HOST = API_BASE_URL.replace(/\/api$/i, "");
 
+// --- PALET WARNA BIRU ---
+const BLUE = {
+  midnight: "#0F172A",
+  royal: "#2563EB",
+  royalDark: "#1D4ED8",
+  royalLight: "#EFF6FF",
+  royalSoft: "#DBEAFE",
+  silver: "#94A3B8",
+  silverLight: "#E2E8F0",
+  bg: "#F8FAFC",
+  surface: "#FFFFFF",
+  text: "#334155",
+  white: "#FFFFFF",
+  danger: "#EF4444",
+};
+
 const getImageUrl = (path) => {
   if (!path) return null;
-
   if (/^https?:\/\//i.test(path)) {
     return path;
   }
-
   const cleanPath = String(path).replace(/^\/api/i, "");
-
-  // Jika env belum diset, kembalikan path apa adanya
   if (!API_HOST) {
     return cleanPath;
   }
-
   return `${API_HOST}${cleanPath.startsWith("/") ? "" : "/"}${cleanPath}`;
 };
 
 const formatDate = (date) => {
   if (!date) return "Tanggal belum tersedia";
-
   const parsedDate = new Date(date);
-
   if (Number.isNaN(parsedDate.getTime())) {
     return "Tanggal belum tersedia";
   }
-
   return parsedDate.toLocaleDateString("id-ID", {
     day: "numeric",
     month: "long",
@@ -72,52 +78,45 @@ const getCategory = (event) => {
 const getLocation = (event) => {
   const venue = event?.venue_name || "";
   const city = event?.city || "";
-
   if (venue && city) return `${venue}, ${city}`;
   return venue || city || "Lokasi belum tersedia";
 };
 
 const getEventStatus = (status) => {
   const value = String(status || "").toLowerCase();
-
   if (value === "available") {
     return {
       label: "Tiket tersedia",
-      color: "#16865D",
-      background: "#E8F7F0",
+      color: BLUE.royal,
+      background: BLUE.royalLight,
     };
   }
-
   if (value === "limited") {
     return {
       label: "Tiket terbatas",
-      color: "#C47B16",
-      background: "#FFF4DF",
+      color: "#D97706",
+      background: "#FFFBEB",
     };
   }
-
   if (value === "sold_out" || value === "sold out") {
     return {
       label: "Habis",
-      color: "#D34B4B",
-      background: "#FDECEC",
+      color: BLUE.danger,
+      background: "#FEF2F2",
     };
   }
-
   return {
     label: status || "Informasi tersedia",
-    color: "#667085",
-    background: "#F1F3F6",
+    color: BLUE.royal,
+    background: BLUE.royalLight,
   };
 };
 
 const getFilterCategory = (category) => {
   const value = String(category || "").toLowerCase();
-
   if (value.includes("musik")) return "Musik";
   if (value.includes("festival")) return "Festival";
   if (value.includes("konser")) return "Konser";
-
   return "Lainnya";
 };
 
@@ -143,16 +142,16 @@ function EventTicketCard({ event }) {
           />
         ) : (
           <LinearGradient
-            colors={["#1C2850", "#435CA1", "#8098D5"]}
+            colors={[BLUE.midnight, BLUE.royal, BLUE.royalDark]}
             style={styles.posterPlaceholder}
           >
-            <Ionicons name="musical-notes" size={42} color="#FFFFFF" />
+            <Ionicons name="musical-notes" size={42} color={BLUE.white} />
             <Text style={styles.posterPlaceholderText}>TICKETVERSE</Text>
           </LinearGradient>
         )}
 
         <LinearGradient
-          colors={["rgba(8, 15, 38, 0.02)", "rgba(8, 15, 38, 0.88)"]}
+          colors={["rgba(15, 23, 42, 0.02)", "rgba(15, 23, 42, 0.88)"]}
           style={styles.posterOverlay}
         />
 
@@ -199,7 +198,7 @@ function EventTicketCard({ event }) {
         <View style={styles.ticketMetaList}>
           <View style={styles.ticketMetaItem}>
             <View style={styles.metaIconBox}>
-              <Ionicons name="calendar-outline" size={17} color="#5269AD" />
+              <Ionicons name="calendar-outline" size={17} color={BLUE.royal} />
             </View>
 
             <View style={styles.metaTextContainer}>
@@ -212,7 +211,7 @@ function EventTicketCard({ event }) {
 
           <View style={styles.ticketMetaItem}>
             <View style={styles.metaIconBox}>
-              <Ionicons name="location-outline" size={17} color="#5269AD" />
+              <Ionicons name="location-outline" size={17} color={BLUE.royal} />
             </View>
 
             <View style={styles.metaTextContainer}>
@@ -226,7 +225,7 @@ function EventTicketCard({ event }) {
           {eventTime ? (
             <View style={styles.ticketMetaItem}>
               <View style={styles.metaIconBox}>
-                <Ionicons name="time-outline" size={17} color="#5269AD" />
+                <Ionicons name="time-outline" size={17} color={BLUE.royal} />
               </View>
 
               <View style={styles.metaTextContainer}>
@@ -239,7 +238,7 @@ function EventTicketCard({ event }) {
 
         <View style={styles.ticketAction}>
           <View style={styles.ticketActionCircle}>
-            <Ionicons name="arrow-forward" size={19} color="#FFFFFF" />
+            <Ionicons name="arrow-forward" size={19} color={BLUE.white} />
           </View>
           <Text style={styles.ticketActionText}>DETAIL</Text>
         </View>
@@ -333,7 +332,7 @@ export default function AllEventsScreen() {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#F7F8FC" />
+      <StatusBar barStyle="light-content" backgroundColor={BLUE.midnight} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -341,18 +340,15 @@ export default function AllEventsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => loadEvents(true)}
-            tintColor="#5269AD"
+            tintColor={BLUE.royal}
           />
         }
       >
         <View style={styles.header}>
           <View style={styles.headerTop}>
             <View>
-              <Text style={styles.headerEyebrow}>EXPLORE TICKETVERSE</Text>
               <Text style={styles.headerTitle}>Semua Acara</Text>
-              <Text style={styles.headerSubtitle}>
-                Temukan pengalaman seru berikutnya.
-              </Text>
+             
             </View>
 
             <Pressable
@@ -362,14 +358,14 @@ export default function AllEventsScreen() {
               <Ionicons
                 name="notifications-outline"
                 size={22}
-                color="#26365F"
+                color={BLUE.midnight}
               />
               <View style={styles.notificationDot} />
             </Pressable>
           </View>
 
           <LinearGradient
-            colors={["#18264E", "#354D8E", "#627CC1"]}
+            colors={[BLUE.midnight, BLUE.royalDark, BLUE.royal]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.heroBanner}
@@ -379,7 +375,7 @@ export default function AllEventsScreen() {
 
             <View style={styles.heroContent}>
               <View style={styles.heroLabel}>
-                <Ionicons name="sparkles" size={13} color="#F8DFA0" />
+                <Ionicons name="sparkles" size={13} color={BLUE.royalSoft} />
                 <Text style={styles.heroLabelText}>YOUR NEXT EXPERIENCE</Text>
               </View>
 
@@ -393,7 +389,7 @@ export default function AllEventsScreen() {
 
               <View style={styles.heroBottom}>
                 <View style={styles.heroEventCount}>
-                  <Ionicons name="ticket-outline" size={17} color="#FFFFFF" />
+                  <Ionicons name="ticket-outline" size={17} color={BLUE.white} />
                   <Text style={styles.heroEventCountText}>
                     {events.length} acara tersedia
                   </Text>
@@ -402,31 +398,31 @@ export default function AllEventsScreen() {
             </View>
 
             <View style={styles.heroIconCircle}>
-              <Ionicons name="ticket" size={48} color="#F6D994" />
+              <Ionicons name="ticket" size={48} color={BLUE.royalSoft} />
             </View>
           </LinearGradient>
         </View>
 
         <View style={styles.content}>
           <View style={styles.searchContainer}>
-            <Ionicons name="search-outline" size={21} color="#8993A9" />
+            <Ionicons name="search-outline" size={21} color={BLUE.silver} />
 
             <TextInput
               value={search}
               onChangeText={setSearch}
               placeholder="Cari konser, festival, atau lokasi..."
-              placeholderTextColor="#A2AABC"
+              placeholderTextColor={BLUE.silver}
               style={styles.searchInput}
               returnKeyType="search"
             />
 
             {search.length > 0 ? (
               <Pressable onPress={handleSearchClear}>
-                <Ionicons name="close-circle" size={20} color="#929BAD" />
+                <Ionicons name="close-circle" size={20} color={BLUE.silver} />
               </Pressable>
             ) : (
               <View style={styles.searchRightIcon}>
-                <Ionicons name="options-outline" size={19} color="#5269AD" />
+                <Ionicons name="options-outline" size={19} color={BLUE.royal} />
               </View>
             )}
           </View>
@@ -461,7 +457,7 @@ export default function AllEventsScreen() {
                     <Ionicons
                       name="grid-outline"
                       size={14}
-                      color={active ? "#FFFFFF" : "#6F7A91"}
+                      color={active ? BLUE.white : BLUE.silver}
                     />
                   )}
 
@@ -487,14 +483,14 @@ export default function AllEventsScreen() {
             </View>
 
             <View style={styles.sortLabel}>
-              <Ionicons name="time-outline" size={15} color="#77839B" />
+              <Ionicons name="time-outline" size={15} color={BLUE.royal} />
               <Text style={styles.sortText}>Terbaru</Text>
             </View>
           </View>
 
           {loading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color="#5269AD" />
+              <ActivityIndicator size="large" color={BLUE.royal} />
               <Text style={styles.loadingText}>
                 Sedang memuat acara...
               </Text>
@@ -505,7 +501,7 @@ export default function AllEventsScreen() {
                 <Ionicons
                   name="cloud-offline-outline"
                   size={35}
-                  color="#8290AA"
+                  color={BLUE.royal}
                 />
               </View>
 
@@ -516,7 +512,7 @@ export default function AllEventsScreen() {
                 style={styles.retryButton}
                 onPress={() => loadEvents()}
               >
-                <Ionicons name="refresh" size={17} color="#FFFFFF" />
+                <Ionicons name="refresh" size={17} color={BLUE.white} />
                 <Text style={styles.retryButtonText}>Coba lagi</Text>
               </Pressable>
             </View>
@@ -526,7 +522,7 @@ export default function AllEventsScreen() {
                 <Ionicons
                   name="ticket-outline"
                   size={37}
-                  color="#8290AA"
+                  color={BLUE.royal}
                 />
               </View>
 
@@ -554,7 +550,7 @@ export default function AllEventsScreen() {
           )}
 
           <View style={styles.bottomInfo}>
-            <Ionicons name="shield-checkmark-outline" size={17} color="#8490A6" />
+            <Ionicons name="shield-checkmark-outline" size={17} color={BLUE.silver} />
             <Text style={styles.bottomInfoText}>
               Temukan dan pesan tiket acara favoritmu di TicketVerse.
             </Text>
@@ -568,7 +564,7 @@ export default function AllEventsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F7F8FC",
+    backgroundColor: BLUE.bg,
   },
 
   header: {
@@ -587,20 +583,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
     letterSpacing: 2,
-    color: "#8290AD",
+    color: BLUE.silver,
     marginBottom: 7,
   },
 
   headerTitle: {
     fontSize: 29,
     fontWeight: "900",
-    color: "#192747",
+    color: BLUE.midnight,
     letterSpacing: -0.8,
   },
 
   headerSubtitle: {
     fontSize: 13,
-    color: "#8993A8",
+    color: BLUE.silver,
     marginTop: 5,
   },
 
@@ -608,11 +604,11 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#EDF0F6",
+    borderColor: BLUE.silverLight,
   },
 
   notificationDot: {
@@ -622,9 +618,9 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#E66C73",
+    backgroundColor: BLUE.danger,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: BLUE.surface,
   },
 
   heroBanner: {
@@ -669,14 +665,14 @@ const styles = StyleSheet.create({
   },
 
   heroLabelText: {
-    color: "#E8D9AF",
+    color: BLUE.royalSoft,
     fontSize: 9,
     fontWeight: "800",
     letterSpacing: 1.4,
   },
 
   heroTitle: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 25,
     lineHeight: 31,
     fontWeight: "900",
@@ -684,7 +680,7 @@ const styles = StyleSheet.create({
   },
 
   heroDescription: {
-    color: "#D4DCF0",
+    color: BLUE.silverLight,
     fontSize: 11,
     lineHeight: 17,
     marginTop: 9,
@@ -707,7 +703,7 @@ const styles = StyleSheet.create({
   },
 
   heroEventCountText: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -733,9 +729,9 @@ const styles = StyleSheet.create({
   searchContainer: {
     height: 55,
     borderRadius: 17,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     borderWidth: 1,
-    borderColor: "#EDF0F5",
+    borderColor: BLUE.silverLight,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 15,
@@ -746,7 +742,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 12,
-    color: "#26334F",
+    color: BLUE.midnight,
     height: "100%",
   },
 
@@ -754,7 +750,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 11,
-    backgroundColor: "#F0F3FA",
+    backgroundColor: BLUE.royalLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -766,12 +762,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 19,
     fontWeight: "900",
-    color: "#1D2A49",
+    color: BLUE.midnight,
   },
 
   sectionSubtitle: {
     fontSize: 11,
-    color: "#929BAD",
+    color: BLUE.silver,
     marginTop: 4,
   },
 
@@ -784,9 +780,9 @@ const styles = StyleSheet.create({
     height: 37,
     borderRadius: 13,
     paddingHorizontal: 15,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     borderWidth: 1,
-    borderColor: "#E9ECF3",
+    borderColor: BLUE.silverLight,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -794,18 +790,18 @@ const styles = StyleSheet.create({
   },
 
   filterChipActive: {
-    backgroundColor: "#354D8E",
-    borderColor: "#354D8E",
+    backgroundColor: BLUE.royal,
+    borderColor: BLUE.royal,
   },
 
   filterText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#78839A",
+    color: BLUE.silver,
   },
 
   filterTextActive: {
-    color: "#FFFFFF",
+    color: BLUE.white,
   },
 
   listHeader: {
@@ -818,12 +814,12 @@ const styles = StyleSheet.create({
   listTitle: {
     fontSize: 19,
     fontWeight: "900",
-    color: "#1D2A49",
+    color: BLUE.midnight,
   },
 
   listSubtitle: {
     fontSize: 11,
-    color: "#929BAD",
+    color: BLUE.silver,
     marginTop: 4,
   },
 
@@ -831,18 +827,18 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#EDF0F5",
+    borderColor: BLUE.silverLight,
   },
 
   sortText: {
     fontSize: 10,
     fontWeight: "700",
-    color: "#77839B",
+    color: BLUE.royal,
   },
 
   eventList: {
@@ -850,15 +846,15 @@ const styles = StyleSheet.create({
   },
 
   ticketCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     borderRadius: 21,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#EDF0F5",
+    borderColor: BLUE.royalSoft,
     elevation: 3,
-    shadowColor: "#1B2A4A",
+    shadowColor: BLUE.royal,
     shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.055,
+    shadowOpacity: 0.1,
     shadowRadius: 12,
   },
 
@@ -869,7 +865,7 @@ const styles = StyleSheet.create({
 
   ticketPosterWrapper: {
     height: 175,
-    backgroundColor: "#263B70",
+    backgroundColor: BLUE.midnight,
     position: "relative",
   },
 
@@ -886,7 +882,7 @@ const styles = StyleSheet.create({
   },
 
   posterPlaceholderText: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 10,
     fontWeight: "900",
     letterSpacing: 3,
@@ -920,7 +916,7 @@ const styles = StyleSheet.create({
   },
 
   categoryBadgeText: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 10,
     fontWeight: "800",
   },
@@ -953,7 +949,7 @@ const styles = StyleSheet.create({
   },
 
   posterEventName: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 21,
     fontWeight: "900",
     lineHeight: 26,
@@ -961,7 +957,7 @@ const styles = StyleSheet.create({
   },
 
   posterOrganizer: {
-    color: "#D9E0F0",
+    color: BLUE.royalSoft,
     fontSize: 10,
     marginTop: 5,
     fontWeight: "600",
@@ -969,7 +965,7 @@ const styles = StyleSheet.create({
 
   ticketDivider: {
     height: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     flexDirection: "row",
     alignItems: "center",
     position: "relative",
@@ -983,7 +979,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "#F7F8FC",
+    backgroundColor: BLUE.bg,
   },
 
   ticketNotchRight: {
@@ -993,13 +989,13 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "#F7F8FC",
+    backgroundColor: BLUE.bg,
   },
 
   ticketDashedLine: {
     flex: 1,
     borderTopWidth: 1,
-    borderColor: "#DCE1EC",
+    borderColor: BLUE.silverLight,
     borderStyle: "dashed",
   },
 
@@ -1027,7 +1023,7 @@ const styles = StyleSheet.create({
     width: 33,
     height: 33,
     borderRadius: 11,
-    backgroundColor: "#F0F3FA",
+    backgroundColor: BLUE.royalLight,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1038,14 +1034,14 @@ const styles = StyleSheet.create({
 
   metaLabel: {
     fontSize: 9,
-    color: "#A0A8B8",
+    color: BLUE.silver,
     fontWeight: "600",
     marginBottom: 3,
   },
 
   metaValue: {
     fontSize: 11,
-    color: "#34415E",
+    color: BLUE.midnight,
     fontWeight: "800",
   },
 
@@ -1055,7 +1051,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
     borderLeftWidth: 1,
-    borderLeftColor: "#EDF0F5",
+    borderLeftColor: BLUE.silverLight,
     paddingLeft: 12,
     alignSelf: "stretch",
   },
@@ -1064,13 +1060,13 @@ const styles = StyleSheet.create({
     width: 35,
     height: 35,
     borderRadius: 18,
-    backgroundColor: "#354D8E",
+    backgroundColor: BLUE.royal,
     alignItems: "center",
     justifyContent: "center",
   },
 
   ticketActionText: {
-    color: "#7180A2",
+    color: BLUE.royal,
     fontSize: 8,
     fontWeight: "900",
     letterSpacing: 0.8,
@@ -1083,7 +1079,7 @@ const styles = StyleSheet.create({
   },
 
   loadingText: {
-    color: "#8993A8",
+    color: BLUE.silver,
     fontSize: 12,
     marginTop: 12,
   },
@@ -1092,17 +1088,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 25,
     paddingVertical: 45,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: BLUE.surface,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#EDF0F5",
+    borderColor: BLUE.silverLight,
   },
 
   emptyIcon: {
     width: 72,
     height: 72,
     borderRadius: 24,
-    backgroundColor: "#F0F3FA",
+    backgroundColor: BLUE.royalLight,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 15,
@@ -1110,13 +1106,13 @@ const styles = StyleSheet.create({
 
   emptyTitle: {
     fontSize: 16,
-    color: "#26334F",
+    color: BLUE.midnight,
     fontWeight: "900",
   },
 
   emptyDescription: {
     fontSize: 11,
-    color: "#929BAD",
+    color: BLUE.silver,
     textAlign: "center",
     lineHeight: 18,
     marginTop: 7,
@@ -1126,7 +1122,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 7,
-    backgroundColor: "#354D8E",
+    backgroundColor: BLUE.royal,
     paddingHorizontal: 17,
     paddingVertical: 11,
     borderRadius: 12,
@@ -1134,21 +1130,21 @@ const styles = StyleSheet.create({
   },
 
   retryButtonText: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 11,
     fontWeight: "800",
   },
 
   resetButton: {
     marginTop: 17,
-    backgroundColor: "#354D8E",
+    backgroundColor: BLUE.royal,
     paddingHorizontal: 17,
     paddingVertical: 11,
     borderRadius: 12,
   },
 
   resetButtonText: {
-    color: "#FFFFFF",
+    color: BLUE.white,
     fontSize: 11,
     fontWeight: "800",
   },
@@ -1164,7 +1160,7 @@ const styles = StyleSheet.create({
 
   bottomInfoText: {
     fontSize: 10,
-    color: "#929BAD",
+    color: BLUE.silver,
     textAlign: "center",
     flex: 1,
   },

@@ -532,9 +532,7 @@ export default function MyTicketsScreen() {
       >
         <View style={styles.header}>
           <View>
-            <Text style={styles.headerEyebrow}>
-              YOUR COLLECTION
-            </Text>
+           
 
             <Text style={styles.headerTitle}>
               Tiket Saya
