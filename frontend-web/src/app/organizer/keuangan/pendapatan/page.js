@@ -19,10 +19,41 @@ import {
   Filter,
   Info,
   CircleSlash,
+  Landmark,
+  Plus,
+  Trash2,
+  ArrowUpRight,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+// API pencairan mengikuti prefix backend /api, baik env berisi host saja maupun host/api.
+const API_BASE = API_URL.replace(/\/$/, "").endsWith("/api")
+  ? API_URL.replace(/\/$/, "")
+  : `${API_URL.replace(/\/$/, "")}/api`;
+
+const getAuthToken = () =>
+  (typeof window !== "undefined" &&
+    (localStorage.getItem("token") ||
+      localStorage.getItem("ticketverse_token") ||
+      localStorage.getItem("accessToken") ||
+      localStorage.getItem("authToken"))) ||
+  "";
+
+const payoutStatusMeta = (status) => {
+  const value = String(status || "").toUpperCase();
+  const map = {
+    PENDING: { label: "Menunggu", className: "border-amber-200 bg-amber-50 text-amber-700" },
+    APPROVED: { label: "Disetujui", className: "border-blue-200 bg-blue-50 text-blue-700" },
+    PROCESSING: { label: "Diproses", className: "border-violet-200 bg-violet-50 text-violet-700" },
+    PAID: { label: "Sudah Dibayar", className: "border-emerald-200 bg-emerald-50 text-emerald-700" },
+    REJECTED: { label: "Ditolak", className: "border-rose-200 bg-rose-50 text-rose-700" },
+  };
+  return map[value] || { label: value || "Tidak diketahui", className: "border-slate-200 bg-slate-50 text-slate-600" };
+};
 
 const MONTH_NAMES = [
   "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
@@ -164,6 +195,15 @@ function SlideShell({ children, slideRef, onPrev, onNext, current, total, onDot 
 
 export default function PendapatanOrganizerPage() {
   const [orders, setOrders] = useState([]);
+  const [wallet, setWallet] = useState({ available_balance: 0, held_balance: 0 });
+  const [bankAccounts, setBankAccounts] = useState([]);
+  const [payoutRequests, setPayoutRequests] = useState([]);
+  const [payoutLoading, setPayoutLoading] = useState(true);
+  const [payoutSaving, setPayoutSaving] = useState(false);
+  const [payoutError, setPayoutError] = useState("");
+  const [payoutSuccess, setPayoutSuccess] = useState("");
+  const [bankForm, setBankForm] = useState({ bank_name: "", account_number: "", account_holder: "", label: "", is_primary: true });
+  const [payoutForm, setPayoutForm] = useState({ amount: "", bank_account_id: "", note: "" });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -186,12 +226,12 @@ export default function PendapatanOrganizerPage() {
 
       setError("");
 
-      const token = localStorage.getItem("token");
+      const token = getAuthToken();
       if (!token) {
         throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
       }
 
-      const response = await fetch(`${API_URL}/api/orders`, {
+      const response = await fetch(`${API_BASE}/orders`, {
         method: "GET",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -218,6 +258,128 @@ export default function PendapatanOrganizerPage() {
       setRefreshing(false);
     }
   }, []);
+
+  const fetchPayoutData = useCallback(async () => {
+    try {
+      setPayoutLoading(true);
+      setPayoutError("");
+      const token = getAuthToken();
+      if (!token) throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
+
+      const headers = { Authorization: `Bearer ${token}`, Accept: "application/json" };
+      const [walletResponse, payoutResponse] = await Promise.all([
+        fetch(`${API_BASE}/organizer/wallet`, { headers, cache: "no-store" }),
+        fetch(`${API_BASE}/organizer/payout/requests`, { headers, cache: "no-store" }),
+      ]);
+      const walletResult = await walletResponse.json().catch(() => ({}));
+      const payoutResult = await payoutResponse.json().catch(() => ({}));
+      if (!walletResponse.ok || walletResult.success === false) {
+        throw new Error(walletResult.message || "Gagal mengambil saldo wallet EO.");
+      }
+      if (!payoutResponse.ok || payoutResult.success === false) {
+        throw new Error(payoutResult.message || "Gagal mengambil riwayat pencairan.");
+      }
+
+      setWallet({
+        available_balance: Number(walletResult.available_balance || 0),
+        held_balance: Number(walletResult.held_balance || 0),
+      });
+      const accounts = Array.isArray(walletResult.bank_accounts) ? walletResult.bank_accounts : [];
+      setBankAccounts(accounts);
+      setPayoutRequests(Array.isArray(payoutResult.payouts) ? payoutResult.payouts : []);
+      setPayoutForm((current) => ({
+        ...current,
+        bank_account_id: current.bank_account_id || String(accounts[0]?.id || ""),
+      }));
+    } catch (err) {
+      console.error("FETCH ORGANIZER PAYOUT ERROR:", err);
+      setPayoutError(err.message || "Gagal memuat data pencairan dana.");
+    } finally {
+      setPayoutLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchPayoutData();
+  }, [fetchPayoutData]);
+
+  const handleCreateBank = async (event) => {
+    event.preventDefault();
+    setPayoutSaving(true);
+    setPayoutError("");
+    setPayoutSuccess("");
+    try {
+      const response = await fetch(`${API_BASE}/organizer/payout/bank-accounts`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getAuthToken()}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(bankForm),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success === false) throw new Error(result.message || "Gagal menambahkan rekening.");
+      setBankForm({ bank_name: "", account_number: "", account_holder: "", label: "", is_primary: false });
+      setPayoutSuccess(result.message || "Rekening bank berhasil ditambahkan.");
+      await fetchPayoutData();
+    } catch (err) {
+      setPayoutError(err.message || "Gagal menambahkan rekening bank.");
+    } finally { setPayoutSaving(false); }
+  };
+
+  const handleDeleteBank = async (bankId) => {
+    if (!window.confirm("Yakin ingin menghapus rekening ini?")) return;
+    setPayoutSaving(true);
+    setPayoutError("");
+    setPayoutSuccess("");
+    try {
+      const response = await fetch(`${API_BASE}/organizer/payout/bank-accounts/${bankId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${getAuthToken()}`, Accept: "application/json" },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success === false) throw new Error(result.message || "Gagal menghapus rekening.");
+      setPayoutSuccess(result.message || "Rekening berhasil dihapus.");
+      setPayoutForm((current) => ({ ...current, bank_account_id: current.bank_account_id === String(bankId) ? "" : current.bank_account_id }));
+      await fetchPayoutData();
+    } catch (err) {
+      setPayoutError(err.message || "Gagal menghapus rekening.");
+    } finally { setPayoutSaving(false); }
+  };
+
+  const handleRequestPayout = async (event) => {
+    event.preventDefault();
+    setPayoutSaving(true);
+    setPayoutError("");
+    setPayoutSuccess("");
+    const amount = Number(payoutForm.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPayoutError("Masukkan nominal pencairan yang valid.");
+      setPayoutSaving(false);
+      return;
+    }
+    if (!payoutForm.bank_account_id) {
+      setPayoutError("Pilih rekening tujuan pencairan terlebih dahulu.");
+      setPayoutSaving(false);
+      return;
+    }
+    if (amount > Number(wallet.available_balance || 0)) {
+      setPayoutError("Nominal melebihi saldo tersedia.");
+      setPayoutSaving(false);
+      return;
+    }
+    try {
+      const response = await fetch(`${API_BASE}/organizer/payout/request`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${getAuthToken()}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ amount, bank_account_id: Number(payoutForm.bank_account_id), note: payoutForm.note }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.success === false) throw new Error(result.message || "Pengajuan pencairan gagal.");
+      setPayoutForm((current) => ({ ...current, amount: "", note: "" }));
+      setPayoutSuccess(result.message || "Pengajuan pencairan berhasil dikirim.");
+      await fetchPayoutData();
+    } catch (err) {
+      setPayoutError(err.message || "Gagal mengajukan pencairan dana.");
+    } finally { setPayoutSaving(false); }
+  };
 
   useEffect(() => {
     fetchOrders();
@@ -552,7 +714,7 @@ export default function PendapatanOrganizerPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => fetchOrders(true)}
+              onClick={() => { fetchOrders(true); fetchPayoutData(); }}
               disabled={refreshing}
               className="inline-flex items-center gap-2 rounded-xl border border-[#5275A5]/40 bg-white/10 px-4 py-2.5 text-[12.5px] font-semibold text-white backdrop-blur-sm transition hover:bg-white/15 disabled:opacity-50"
             >
@@ -1019,6 +1181,89 @@ export default function PendapatanOrganizerPage() {
         )}
       </div>
 
+      {/* WALLET & PAYOUT - TERHUBUNG KE API WALLET EO */}
+      <motion.section
+        variants={fadeUp}
+        className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.05)]"
+      >
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#5275A5]/50 to-transparent" />
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-5 py-4 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#5275A5]/20 bg-[#193556]/[0.06] text-[#294A78]"><Wallet size={17} /></div>
+            <div>
+              <h2 className="text-sm font-bold text-[#10233D]">Saldo & Pencairan Dana</h2>
+              <p className="mt-0.5 text-[11px] text-slate-500">Saldo wallet resmi yang dapat dicairkan ke rekening Anda</p>
+            </div>
+          </div>
+          <button type="button" onClick={fetchPayoutData} disabled={payoutLoading} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-[11.5px] font-semibold text-slate-600 shadow-sm transition hover:border-[#5275A5]/40 hover:text-[#10233D] disabled:opacity-50">
+            <RefreshCw size={13} className={payoutLoading ? "animate-spin" : ""} /> Refresh saldo
+          </button>
+        </div>
+
+        <div className="space-y-5 p-5">
+          {payoutError && <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[12px] text-rose-700"><AlertCircle size={15} className="mt-0.5 shrink-0" /><span>{payoutError}</span></div>}
+          {payoutSuccess && <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-[12px] text-emerald-700"><CheckCircle2 size={15} className="mt-0.5 shrink-0" /><span>{payoutSuccess}</span></div>}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/30 bg-gradient-to-br from-[#10233D] to-[#193556] p-5 shadow-[0_5px_16px_rgba(16,35,61,0.12)]">
+              <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#8AB4F8]/10 blur-2xl" />
+              <div className="relative flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#A9C7F7]">Saldo tersedia</p><Wallet size={18} className="text-[#A9C7F7]" /></div>
+              <p className="relative mt-3 break-all text-2xl font-black tracking-tight text-white">{payoutLoading ? "Memuat..." : formatRupiah(wallet.available_balance)}</p>
+              <p className="relative mt-2 text-[10.5px] text-[#A9C7F7]">Saldo yang dapat diajukan untuk pencairan</p>
+            </div>
+            <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 p-5">
+              <div className="flex items-center justify-between"><p className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Saldo tertahan</p><Clock3 size={18} className="text-[#294A78]" /></div>
+              <p className="mt-3 break-all text-2xl font-black tracking-tight text-[#10233D]">{payoutLoading ? "Memuat..." : formatRupiah(wallet.held_balance)}</p>
+              <p className="mt-2 text-[10.5px] text-slate-400">Pendapatan yang belum melewati masa penahanan event</p>
+            </div>
+          </div>
+
+          <div className="grid gap-5 xl:grid-cols-[1fr_1fr]">
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div><h3 className="text-[13px] font-bold text-[#10233D]">Rekening pencairan</h3><p className="mt-0.5 text-[10.5px] text-slate-500">Tambahkan rekening bank milik EO</p></div>
+                <Landmark size={17} className="text-[#294A78]" />
+              </div>
+              <div className="space-y-2.5">
+                {payoutLoading ? <p className="rounded-lg bg-slate-50 p-4 text-center text-[11px] text-slate-400">Memuat rekening...</p> : bankAccounts.length === 0 ? <p className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-[11px] text-slate-400">Belum ada rekening. Tambahkan rekening terlebih dahulu.</p> : bankAccounts.map((bank) => (
+                  <div key={bank.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    <div className="flex min-w-0 items-start gap-2.5"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#5275A5]/20 bg-white text-[#294A78]"><Landmark size={15} /></div><div className="min-w-0"><p className="truncate text-[11.5px] font-bold text-[#10233D]">{bank.bank_name}{bank.is_primary ? <span className="ml-1.5 rounded-full bg-[#193556]/[0.08] px-1.5 py-0.5 text-[9px] text-[#294A78]">UTAMA</span> : null}</p><p className="mt-0.5 truncate text-[10.5px] text-slate-500">{bank.account_number} · {bank.account_holder}</p>{bank.label && <p className="mt-0.5 text-[10px] text-slate-400">{bank.label}</p>}</div></div>
+                    <button type="button" onClick={() => handleDeleteBank(bank.id)} disabled={payoutSaving} title="Hapus rekening" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-rose-500 transition hover:bg-rose-50 disabled:opacity-40"><Trash2 size={14} /></button>
+                  </div>
+                ))}
+              </div>
+              <form onSubmit={handleCreateBank} className="mt-4 space-y-2.5 border-t border-slate-100 pt-4">
+                <p className="text-[11px] font-bold text-[#10233D]">Tambah rekening bank</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input required value={bankForm.bank_name} onChange={(e) => setBankForm({ ...bankForm, bank_name: e.target.value })} placeholder="Nama bank (BCA/BRI/BNI)" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11px] text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10" />
+                  <input required value={bankForm.account_number} onChange={(e) => setBankForm({ ...bankForm, account_number: e.target.value })} placeholder="Nomor rekening" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11px] text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10" />
+                  <input required value={bankForm.account_holder} onChange={(e) => setBankForm({ ...bankForm, account_holder: e.target.value })} placeholder="Nama pemilik rekening" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11px] text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10 sm:col-span-2" />
+                  <input value={bankForm.label} onChange={(e) => setBankForm({ ...bankForm, label: e.target.value })} placeholder="Label rekening (opsional)" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11px] text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10 sm:col-span-2" />
+                </div>
+                <label className="flex items-center gap-2 text-[10.5px] text-slate-500"><input type="checkbox" checked={bankForm.is_primary} onChange={(e) => setBankForm({ ...bankForm, is_primary: e.target.checked })} className="h-3.5 w-3.5 accent-[#294A78]" /> Jadikan rekening utama</label>
+                <button type="submit" disabled={payoutSaving} className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-b from-[#10233D] to-[#193556] px-3.5 py-2.5 text-[11px] font-bold text-white shadow-sm transition hover:from-[#193556] hover:to-[#294A78] disabled:cursor-not-allowed disabled:opacity-50"><Plus size={14} /> {payoutSaving ? "Menyimpan..." : "Simpan rekening"}</button>
+              </form>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <div className="mb-4 flex items-center justify-between gap-2"><div><h3 className="text-[13px] font-bold text-[#10233D]">Ajukan pencairan</h3><p className="mt-0.5 text-[10.5px] text-slate-500">Kirim permintaan penarikan saldo ke Super Admin</p></div><ArrowUpRight size={17} className="text-[#294A78]" /></div>
+              <form onSubmit={handleRequestPayout} className="space-y-3">
+                <div><label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Nominal pencairan (Rp)</label><input type="number" min="1" step="1" required value={payoutForm.amount} onChange={(e) => setPayoutForm({ ...payoutForm, amount: e.target.value })} placeholder="Masukkan nominal pencairan" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-[12px] font-semibold text-[#10233D] outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10" /><p className="mt-1 text-[10px] text-slate-400">Maksimal: {formatRupiah(wallet.available_balance)}</p></div>
+                <div><label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Rekening tujuan</label><select required value={payoutForm.bank_account_id} onChange={(e) => setPayoutForm({ ...payoutForm, bank_account_id: e.target.value })} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-3 text-[11px] text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10"><option value="">Pilih rekening pencairan</option>{bankAccounts.map((bank) => <option key={bank.id} value={bank.id}>{bank.bank_name} · {bank.account_number} · {bank.account_holder}</option>)}</select></div>
+                <div><label className="mb-1.5 block text-[10.5px] font-semibold text-slate-600">Catatan (opsional)</label><textarea rows={3} value={payoutForm.note} onChange={(e) => setPayoutForm({ ...payoutForm, note: e.target.value })} placeholder="Tambahkan catatan untuk Super Admin..." className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-[11px] text-slate-700 outline-none transition focus:border-[#5275A5]/60 focus:ring-2 focus:ring-[#5275A5]/10" /></div>
+                <div className="rounded-lg border border-[#5275A5]/15 bg-[#193556]/[0.035] p-3 text-[10.5px] leading-relaxed text-slate-500">Dana yang diajukan akan langsung ditahan dari saldo tersedia. Jika pengajuan ditolak, backend mengembalikan saldo secara otomatis. Transfer dilakukan setelah pengajuan diproses Super Admin.</div>
+                <button type="submit" disabled={payoutSaving || payoutLoading || bankAccounts.length === 0 || Number(wallet.available_balance) <= 0} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#10233D] to-[#193556] px-4 py-3 text-[11.5px] font-bold text-white shadow-md transition hover:from-[#193556] hover:to-[#294A78] disabled:cursor-not-allowed disabled:opacity-45">{payoutSaving ? "Mengirim pengajuan..." : "Ajukan Pencairan Dana"}<ArrowUpRight size={15} /></button>
+              </form>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200">
+            <div className="flex flex-col justify-between gap-2 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 via-white to-slate-50/80 px-4 py-3 sm:flex-row sm:items-center"><div><h3 className="text-[12px] font-bold text-[#10233D]">Riwayat pengajuan pencairan</h3><p className="mt-0.5 text-[10px] text-slate-500">Status pengajuan dan bukti transfer dari Super Admin</p></div><span className="text-[10px] font-semibold text-slate-400">{payoutRequests.length} pengajuan</span></div>
+            {payoutLoading ? <div className="p-8 text-center text-[11px] text-slate-400">Memuat riwayat pencairan...</div> : payoutRequests.length === 0 ? <div className="p-8 text-center text-[11px] text-slate-400">Belum ada pengajuan pencairan dana.</div> : <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left"><thead className="bg-slate-50 text-[9px] font-bold uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-3">Kode pengajuan</th><th className="px-4 py-3">Tanggal</th><th className="px-4 py-3">Rekening</th><th className="px-4 py-3">Nominal</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Keterangan</th></tr></thead><tbody className="divide-y divide-slate-100">{payoutRequests.map((item) => { const meta = payoutStatusMeta(item.status); return <tr key={item.id} className="text-[10.5px] transition hover:bg-slate-50/70"><td className="px-4 py-3 font-bold text-[#10233D]">{item.request_code || `#${item.id}`}</td><td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDate(item.requested_at)}</td><td className="px-4 py-3"><p className="font-semibold text-slate-700">{item.bank_name || "-"}</p><p className="text-[9.5px] text-slate-400">{item.account_number} · {item.account_holder}</p></td><td className="whitespace-nowrap px-4 py-3 font-bold text-[#10233D]">{formatRupiah(item.amount)}</td><td className="px-4 py-3"><span className={`inline-flex rounded-full border px-2 py-1 text-[9px] font-bold ${meta.className}`}>{meta.label}</span></td><td className="max-w-[190px] px-4 py-3 text-slate-500">{item.rejection_reason || item.transfer_reference || item.note || (item.proof_file ? <a href={item.proof_file} target="_blank" rel="noreferrer" className="font-semibold text-[#294A78] underline">Lihat bukti transfer</a> : "-")}</td></tr>; })}</tbody></table></div>}
+          </div>
+        </div>
+      </motion.section>
+
       {/* INFORMATION */}
       <div className="relative overflow-hidden rounded-2xl border border-[#5275A5]/20 bg-gradient-to-br from-[#193556]/[0.05] via-white to-[#193556]/[0.03] p-4 shadow-[0_2px_8px_rgba(15,23,42,0.04)]">
         <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-[#5275A5]/10 blur-2xl" />
@@ -1035,8 +1280,7 @@ export default function PendapatanOrganizerPage() {
               Total pendapatan pada halaman ini dihitung dari subtotal detail
               tiket pada pesanan dengan status pembayaran Paid. Transaksi
               pending dan gagal tidak dimasukkan ke dalam total pendapatan.
-              Nilai ini merupakan total penjualan tiket, bukan saldo pencairan
-              dana atau nominal setelah potongan biaya layanan.
+              Nilai ini merupakan total penjualan tiket, bukan saldo pencairan dana. Saldo yang benar-benar dapat ditarik mengikuti wallet backend setelah komisi platform dan masa penahanan event diterapkan.
             </p>
           </div>
         </div>

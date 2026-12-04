@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
@@ -10,28 +11,57 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 const HOST = "0.0.0.0";
 
+// IP laptop berdasarkan ipconfig terbaru
+const LOCAL_IP = "192.168.137.81";
+
+// Daftar origin yang diizinkan
 const allowedOrigins = [
   "http://localhost:3000",
+  "http://127.0.0.1:3000",
+
   "http://localhost:8081",
   "http://127.0.0.1:8081",
-  "http://192.168.1.8:8081",
+
+  `http://${LOCAL_IP}:3000`,
+  `http://${LOCAL_IP}:8081`,
 ];
 
+// CORS Configuration
 app.use(
   cors({
     origin: (origin, callback) => {
+      // Izinkan request tanpa origin dan origin yang terdaftar
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
+      console.log("CORS BLOCKED:", origin);
+
       return callback(new Error(`CORS blocked: ${origin}`));
     },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "Accept",
+    ],
   })
 );
 
-app.use(express.json());
+// Middleware
+app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
+
+// Static uploads
+app.use(
+  "/uploads",
+  express.static(path.join(process.cwd(), "uploads"))
+);
+
+// ==============================
+// ROUTES
+// ==============================
 
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
@@ -60,11 +90,14 @@ const midtransRoutes = require("./routes/midtransRoutes");
 const seatRoutes = require("./routes/seatRoutes");
 const bannerRoutes = require("./routes/bannerRoutes");
 
+// API Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/organizer", organizerRoutes);
+
 app.use("/api/sadmin", sadminRoutes);
 app.use("/api/superadmin", sadminRoutes);
+
 app.use("/api/categories", categoryRoutes);
 app.use("/api/artists", artistRoutes);
 app.use("/api/venues", venueRoutes);
@@ -88,15 +121,24 @@ app.use("/api/seats", seatRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/midtrans", midtransRoutes);
 
-app.use(
-  "/uploads",
-  express.static(path.join(process.cwd(), "uploads"))
-);
+// ==============================
+// HEALTH CHECK
+// ==============================
 
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
     message: "TicketVerse Backend Aktif",
+    ip: LOCAL_IP,
+    port: PORT,
+  });
+});
+
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "Backend berhasil terhubung",
+    server: `http://${LOCAL_IP}:${PORT}`,
   });
 });
 
@@ -107,12 +149,20 @@ app.get("/api/auth/test", (req, res) => {
   });
 });
 
+// ==============================
+// 404 HANDLER
+// ==============================
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: `Route tidak ditemukan: ${req.method} ${req.originalUrl}`,
   });
 });
+
+// ==============================
+// ERROR HANDLER
+// ==============================
 
 app.use((err, req, res, next) => {
   console.error("SERVER ERROR:", err);
@@ -130,16 +180,21 @@ app.use((err, req, res, next) => {
   });
 });
 
+// ==============================
+// START SERVER
+// ==============================
+
 app.listen(PORT, HOST, () => {
   console.log("");
   console.log("========================================");
-  console.log("       TICKETVERSE BACKEND");
+  console.log("          TICKETVERSE BACKEND");
   console.log("========================================");
-  console.log(`Server : http://localhost:${PORT}`);
-  console.log(`Mobile : http://192.168.1.8:${PORT}`);
-  console.log(`Auth   : http://192.168.1.8:${PORT}/api/auth`);
-  console.log(`Organizer : http://192.168.1.8:${PORT}/api/organizer`);
-  console.log(`Super Admin : http://192.168.1.8:${PORT}/api/sadmin`);
+  console.log(`Local     : http://localhost:${PORT}`);
+  console.log(`Network   : http://${LOCAL_IP}:${PORT}`);
+  console.log(`Health    : http://${LOCAL_IP}:${PORT}/api/health`);
+  console.log(`Auth      : http://${LOCAL_IP}:${PORT}/api/auth`);
+  console.log(`Organizer : http://${LOCAL_IP}:${PORT}/api/organizer`);
+  console.log(`SuperAdmin: http://${LOCAL_IP}:${PORT}/api/sadmin`);
   console.log("========================================");
 
   console.log("AUTH ENDPOINTS:");
@@ -152,5 +207,6 @@ app.listen(PORT, HOST, () => {
   console.log("POST /api/auth/reset-password");
 
   console.log("========================================");
+  console.log("Backend siap menerima koneksi!");
   console.log("");
 });

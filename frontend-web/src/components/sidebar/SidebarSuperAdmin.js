@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Crown,
   Image as ImageIcon,
+  Wallet,
 } from "lucide-react";
 
 const DEFAULT_WIDTH = 260;
@@ -226,83 +227,95 @@ export default function SidebarSuperAdmin() {
     }
   };
 
-  const menuSections = [
-    {
-      title: "Menu Utama",
-      items: [
-        {
-          label: "Dashboard",
-          href: "/superadmin/dashboard",
-          icon: Gauge,
-        },
-        {
-          label: "Manajemen Event",
-          href: "/superadmin/events",
-          icon: Music2,
-        },
-        {
-          label: "Validasi E-Ticket",
-          href: "/superadmin/validasi-etiket",
-          icon: QrCode,
-        },
-      ],
-    },
-    {
-      title: "Master Data",
-      items: [
-        {
-          label: "Manajemen Pengguna",
-          href: "/superadmin/users",
-          icon: Users,
-        },
-        {
-          label: "Kelola EO",
-          href: "/superadmin/kelola-eo",
-          icon: Crown,
-        },
-        {
-          label: "Data Artis",
-          href: "/superadmin/artis",
-          icon: Mic2,
-        },
-        {
-          label: "Data Venue",
-          href: "/superadmin/venues",
-          icon: MapPin,
-        },
-      ],
-    },
-    {
-      title: "Interaksi & Informasi",
-      items: [
-        {
-          label: "Notifikasi",
-          href: "/superadmin/kelola-notif",
-          icon: Bell,
-        },
-        {
-          label: "Kelola Banner Publik",
-          href: "/superadmin/banners",
-          icon: ImageIcon,
-        },
-      ],
-    },
-    {
-      title: "System",
-      items: [
-        {
-          label: "Laporan & Analitik",
-          href: "/superadmin/laporan",
-          icon: BarChart3,
-        },
-        {
-          label: "Profil Super Admin",
-          href: "/superadmin/profile",
-          icon: UserCircle,
-        },
-      ],
-    },
-  ];
+ 
+const menuSections = [
+  {
+    title: "Menu Utama",
+    items: [
+      {
+        label: "Dashboard",
+        href: "/superadmin/dashboard",
+        icon: Gauge,
+      },
+      {
+        label: "Manajemen Event",
+        href: "/superadmin/events",
+        icon: Music2,
+      },
+      {
+        label: "Validasi E-Ticket",
+        href: "/superadmin/validasi-etiket",
+        icon: QrCode,
+      },
+    ],
+  },
+  {
+    title: "Master Data",
+    items: [
+      {
+        label: "Manajemen Pengguna",
+        href: "/superadmin/users",
+        icon: Users,
+      },
+      {
+        label: "Kelola EO",
+        href: "/superadmin/kelola-eo",
+        icon: Crown,
+      },
+      {
+        label: "Data Artis",
+        href: "/superadmin/artis",
+        icon: Mic2,
+      },
+      {
+        label: "Data Venue",
+        href: "/superadmin/venues",
+        icon: MapPin,
+      },
+    ],
+  },
+  {
+    title: "Interaksi & Informasi",
+    items: [
+      {
+        label: "Notifikasi",
+        href: "/superadmin/kelola-notif",
+        icon: Bell,
+      },
+      {
+        label: "Kelola Banner Publik",
+        href: "/superadmin/banners",
+        icon: ImageIcon,
+      },
+    ],
+  },
+  {
+    title: "Keuangan",
+    items: [
+      {
+        label: "Pencairan Dana",
+        href: "/superadmin/keuangan/pencairan",
+        icon: Wallet,
+      },
+    ],
+  },
+  {
+    title: "System",
+    items: [
+      {
+        label: "Laporan & Analitik",
+        href: "/superadmin/laporan",
+        icon: BarChart3,
+      },
+      {
+        label: "Profil Super Admin",
+        href: "/superadmin/profile",
+        icon: UserCircle,
+      },
+    ],
+  },
+];
+
 
   const handleLogout = () => {
     localStorage.removeItem("token");

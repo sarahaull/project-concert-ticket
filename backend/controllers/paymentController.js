@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { createWalletEntriesForOrder } = require("../services/walletService");
 const snap = require("../config/midtrans");
 const crypto = require("crypto");
 
@@ -258,6 +259,8 @@ const syncPaymentStatus = async (orderCode, statusResponse) => {
 
     if (orderStatus === "Paid") {
       await createTicketsForOrder(connection, order.id);
+      // Idempotent: unique reference_key prevents duplicate wallet credits on repeated Midtrans callbacks.
+      await createWalletEntriesForOrder(connection, order.id);
     }
  else if (["Cancelled", "Expired"].includes(orderStatus)) {
       await connection.query(

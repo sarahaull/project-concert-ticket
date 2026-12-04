@@ -1,4 +1,3 @@
-// app/superadmin/layout.js
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,7 +7,6 @@ import Header from "../../components/Header";
 export default function SuperAdminLayout({ children }) {
   const [sidebarWidth, setSidebarWidth] = useState(260);
 
-  // Update margin saat sidebar width berubah
   useEffect(() => {
     const updateWidth = () => {
       const root = document.documentElement;
@@ -24,7 +22,6 @@ export default function SuperAdminLayout({ children }) {
 
     updateWidth();
 
-    // Observer untuk perubahan CSS variable
     const observer = new MutationObserver(updateWidth);
     observer.observe(document.documentElement, {
       attributes: true,
@@ -41,10 +38,8 @@ export default function SuperAdminLayout({ children }) {
 
   return (
     <div className="min-h-screen bg-[#e2e8ee]">
-      {/* SIDEBAR */}
       <SidebarSuperAdmin />
 
-      {/* AREA UTAMA */}
       <div
         className="min-h-screen w-auto transition-all duration-200 ease-out"
         style={{
@@ -52,10 +47,8 @@ export default function SuperAdminLayout({ children }) {
           width: `calc(100% - ${sidebarWidth}px)`,
         }}
       >
-        {/* HEADER */}
         <Header />
 
-        {/* CONTENT */}
         <main
           className="
             w-full

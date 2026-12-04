@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const db = require("../config/db");
+const { createWalletEntriesForOrder } = require("../services/walletService");
 
 const generateTicketsForOrder = async (orderId) => {
   const connection = await db.getConnection();
@@ -247,6 +248,9 @@ const handleMidtransNotification = async (req, res) => {
 
       const createdCount =
         await generateTicketsForOrder(order.id);
+
+      // Idempotent wallet ledger: repeated Midtrans notifications cannot duplicate earnings.
+      await createWalletEntriesForOrder(db, order.id);
 
       console.log(
         `✅ Order ${order.order_code} PAID`

@@ -16,12 +16,20 @@ const {
 
 const verifyToken = require("../middleware/auth");
 const uploadProfile = require("../middleware/uploadProfile");
+const payoutController = require("../controllers/payoutController");
 
 if (typeof verifyToken !== "function") {
   throw new Error("Middleware verifyToken tidak valid.");
 }
 
 router.use(verifyToken);
+
+const onlyEventOrganizer = (req, res, next) => {
+  if (req.user?.role !== "event_organizer") {
+    return res.status(403).json({ success: false, message: "Fitur ini khusus Event Organizer." });
+  }
+  next();
+};
 
 const onlySuperAdmin = (req, res, next) => {
   if (req.user?.role !== "super_admin") {
@@ -33,6 +41,14 @@ const onlySuperAdmin = (req, res, next) => {
   next();
 };
 
+
+// Wallet dan pencairan dana EO
+router.get("/wallet", onlyEventOrganizer, payoutController.getWallet);
+router.get("/payout/bank-accounts", onlyEventOrganizer, payoutController.getBankAccounts);
+router.post("/payout/bank-accounts", onlyEventOrganizer, payoutController.createBankAccount);
+router.delete("/payout/bank-accounts/:id", onlyEventOrganizer, payoutController.deleteBankAccount);
+router.post("/payout/request", onlyEventOrganizer, payoutController.requestPayout);
+router.get("/payout/requests", onlyEventOrganizer, payoutController.listPayouts);
 
 router.get("/profile", getProfile);
 router.put(

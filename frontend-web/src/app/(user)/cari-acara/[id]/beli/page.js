@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -24,7 +25,6 @@ import {
   Building2,
   Tag,
   Users,
-  Info,
   Sparkles,
 } from "lucide-react";
 
@@ -55,6 +55,7 @@ const formatTanggal = (value) => {
   if (!value) return "Tanggal belum ditentukan";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
+
   return new Intl.DateTimeFormat("id-ID", {
     weekday: "long",
     day: "numeric",
@@ -102,6 +103,7 @@ const getSeatLabel = (seat) => `${seat.row_label || ""}-${seat.seat_number}`;
 
 const extractCategories = (data) => {
   if (Array.isArray(data)) return data;
+
   return (
     data?.ticket_categories ??
     data?.ticketCategories ??
@@ -113,6 +115,14 @@ const extractCategories = (data) => {
   );
 };
 
+const getImageUrl = (image) => {
+  if (!image || typeof image !== "string") return null;
+
+  if (/^https?:\/\//i.test(image)) return image;
+
+  return `${API_URL}${image.startsWith("/") ? "" : "/"}${image}`;
+};
+
 function SectionHeader({ icon: Icon, title, subtitle, action }) {
   return (
     <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -120,15 +130,18 @@ function SectionHeader({ icon: Icon, title, subtitle, action }) {
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3F9] text-[#112250] ring-1 ring-[#DDE4ED]">
           <Icon size={18} />
         </div>
+
         <div>
           <h2 className="text-base font-bold text-slate-900 sm:text-lg">
             {title}
           </h2>
+
           {subtitle && (
             <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
           )}
         </div>
       </div>
+
       {action}
     </div>
   );
@@ -143,11 +156,15 @@ export default function BeliTiketPage() {
   const [ticketCategories, setTicketCategories] = useState([]);
   const [sections, setSections] = useState([]);
 
+  // Gambar seat map dari backend
+  const [seatMapImage, setSeatMapImage] = useState(null);
+
   const [selectedTicketId, setSelectedTicketId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [selectedSeatIds, setSelectedSeatIds] = useState([]);
   const [agree, setAgree] = useState(false);
-  const [preferredPaymentMethod, setPreferredPaymentMethod] = useState("qris");
+  const [preferredPaymentMethod, setPreferredPaymentMethod] =
+    useState("qris");
 
   const [loading, setLoading] = useState(true);
   const [creatingOrder, setCreatingOrder] = useState(false);
@@ -162,28 +179,40 @@ export default function BeliTiketPage() {
       ...options,
       headers: { ...(options.headers || {}) },
     });
+
     const data = await response.json().catch(() => ({}));
+
     if (!response.ok || data?.success === false) {
       throw new Error(
         getErrorMessage(data, `Permintaan gagal. HTTP ${response.status}`)
       );
     }
+
     return data;
   }, []);
 
   const loadSeatMap = useCallback(
     async (showLoading = false) => {
       if (!eventId) return;
+
       if (showLoading) setRefreshingSeats(true);
+
       try {
         const data = await apiRequest(
           `${API_URL}/api/seats/events/${encodeURIComponent(eventId)}`
         );
+
         if (!Array.isArray(data?.sections)) {
           throw new Error("Format data denah kursi dari backend tidak valid.");
         }
+
         setSections(data.sections);
+
+        // Ambil gambar seat map dari response backend
+        setSeatMapImage(data?.event?.seat_map_image || null);
+
         setNotice("");
+
         return data.sections;
       } catch (err) {
         console.error("LOAD SEAT MAP ERROR:", err);
@@ -198,15 +227,19 @@ export default function BeliTiketPage() {
 
   const loadData = useCallback(async () => {
     if (!eventId) return;
+
     setLoading(true);
     setError("");
     setNotice("");
+
     try {
       const [eventData, categoriesData, seatData] = await Promise.all([
         apiRequest(`${API_URL}/api/events/${encodeURIComponent(eventId)}`),
+
         apiRequest(
           `${API_URL}/api/ticket-categories/event/${encodeURIComponent(eventId)}`
         ),
+
         apiRequest(
           `${API_URL}/api/seats/events/${encodeURIComponent(eventId)}`
         ),
@@ -218,11 +251,15 @@ export default function BeliTiketPage() {
         eventData?.data ??
         eventData;
 
-      if (!eventResult?.id) throw new Error("Data acara tidak ditemukan.");
+      if (!eventResult?.id) {
+        throw new Error("Data acara tidak ditemukan.");
+      }
 
       const categories = extractCategories(categoriesData);
-      if (!Array.isArray(categories))
+
+      if (!Array.isArray(categories)) {
         throw new Error("Data kategori tiket tidak valid.");
+      }
 
       const validCategories = categories.filter(
         (category) =>
@@ -234,14 +271,25 @@ export default function BeliTiketPage() {
         ? seatData.sections
         : [];
 
+      // Ambil gambar denah berdasarkan event dari endpoint seats
+      const seatMapPath =
+        seatData?.event?.seat_map_image ||
+        eventResult?.seat_map_image ||
+        null;
+
       setEvent(eventResult);
       setTicketCategories(validCategories);
       setSections(seatSections);
+      setSeatMapImage(seatMapPath);
 
       const firstAvailable = validCategories.find(
         (category) => getCategoryStock(category) > 0
       );
-      setSelectedTicketId(firstAvailable ? String(firstAvailable.id) : "");
+
+      setSelectedTicketId(
+        firstAvailable ? String(firstAvailable.id) : ""
+      );
+
       setQuantity(1);
       setSelectedSeatIds([]);
     } catch (err) {
@@ -264,12 +312,22 @@ export default function BeliTiketPage() {
     [ticketCategories, selectedTicketId]
   );
 
-  const ticketPrice = selectedTicket ? getCategoryPrice(selectedTicket) : 0;
-  const remainingStock = selectedTicket ? getCategoryStock(selectedTicket) : 0;
-  const maxQuantity = Math.max(0, Math.min(MAX_QUANTITY, remainingStock));
+  const ticketPrice = selectedTicket
+    ? getCategoryPrice(selectedTicket)
+    : 0;
+
+  const remainingStock = selectedTicket
+    ? getCategoryStock(selectedTicket)
+    : 0;
+
+  const maxQuantity = Math.max(
+    0,
+    Math.min(MAX_QUANTITY, remainingStock)
+  );
 
   const categorySections = useMemo(() => {
     if (!selectedTicket) return [];
+
     return sections.filter(
       (section) =>
         String(section.ticket_category_id) === String(selectedTicket.id)
@@ -285,7 +343,9 @@ export default function BeliTiketPage() {
     () =>
       categorySections.flatMap((section) =>
         (section.seats || [])
-          .filter((seat) => selectedSeatIds.includes(Number(seat.id)))
+          .filter((seat) =>
+            selectedSeatIds.includes(Number(seat.id))
+          )
           .map((seat) => ({
             ...seat,
             section_name: section.section_name,
@@ -308,6 +368,7 @@ export default function BeliTiketPage() {
       setError("Kategori tiket ini sudah habis.");
       return;
     }
+
     setSelectedTicketId(String(ticket.id));
     setQuantity(1);
     setSelectedSeatIds([]);
@@ -317,36 +378,49 @@ export default function BeliTiketPage() {
 
   const handleQuantityChange = (nextQuantity) => {
     const nextValue = Number(nextQuantity);
+
     if (!Number.isInteger(nextValue)) return;
+
     const safeValue = Math.max(
       1,
       Math.min(MAX_QUANTITY, remainingStock, nextValue)
     );
+
     setQuantity(safeValue);
-    setSelectedSeatIds((previous) => previous.slice(0, safeValue));
+
+    setSelectedSeatIds((previous) =>
+      previous.slice(0, safeValue)
+    );
+
     setError("");
     setNotice("");
   };
 
   const handleToggleSeat = (seat) => {
     if (creatingOrder) return;
+
     if (
       !isSeatAvailable(seat) &&
       !selectedSeatIds.includes(Number(seat.id))
     ) {
       return;
     }
+
     const seatId = Number(seat.id);
+
     setSelectedSeatIds((previous) => {
       if (previous.includes(seatId)) {
         return previous.filter((id) => id !== seatId);
       }
+
       if (previous.length >= quantity) {
         setError(`Kamu hanya dapat memilih ${quantity} kursi.`);
         return previous;
       }
+
       setError("");
       setNotice("");
+
       return [...previous, seatId];
     });
   };
@@ -359,10 +433,12 @@ export default function BeliTiketPage() {
       setError("Pilih kategori tiket terlebih dahulu.");
       return;
     }
+
     if (remainingStock <= 0) {
       setError("Stok tiket kategori ini sudah habis.");
       return;
     }
+
     if (
       !Number.isInteger(Number(quantity)) ||
       quantity < 1 ||
@@ -371,10 +447,12 @@ export default function BeliTiketPage() {
       setError("Jumlah tiket tidak valid.");
       return;
     }
+
     if (quantity > remainingStock) {
       setError(`Stok tiket hanya tersisa ${remainingStock}.`);
       return;
     }
+
     if (
       requiresSeatSelection &&
       selectedSeatIds.length !== Number(quantity)
@@ -382,17 +460,22 @@ export default function BeliTiketPage() {
       setError(`Pilih tepat ${quantity} kursi sebelum melanjutkan.`);
       return;
     }
+
     if (new Set(selectedSeatIds).size !== selectedSeatIds.length) {
       setError("Terdapat kursi yang dipilih lebih dari satu kali.");
       return;
     }
+
     if (!agree) {
       setError("Silakan setujui ketentuan pembelian terlebih dahulu.");
       return;
     }
 
     const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      typeof window !== "undefined"
+        ? localStorage.getItem("token")
+        : null;
+
     if (!token) {
       setError("Silakan login terlebih dahulu.");
       router.push("/login");
@@ -400,31 +483,35 @@ export default function BeliTiketPage() {
     }
 
     setCreatingOrder(true);
+
     try {
       if (requiresSeatSelection) {
-        await loadSeatMap(false);
-        const latestSections = await apiRequest(
-          `${API_URL}/api/seats/events/${encodeURIComponent(eventId)}`
-        );
-        const latestSeats = (latestSections?.sections || []).flatMap(
+        const latestSections = await loadSeatMap(false);
+
+        const latestSeats = (latestSections || []).flatMap(
           (section) =>
             (section.seats || []).map((seat) => ({
               ...seat,
               ticket_category_id: section.ticket_category_id,
             }))
         );
+
         const selectedStillAvailable = selectedSeatIds.every((id) => {
           const seat = latestSeats.find(
             (item) => Number(item.id) === Number(id)
           );
+
           return (
             seat &&
-            String(seat.ticket_category_id) === String(selectedTicket.id) &&
+            String(seat.ticket_category_id) ===
+              String(selectedTicket.id) &&
             isSeatAvailable(seat)
           );
         });
+
         if (!selectedStillAvailable) {
           setSelectedSeatIds([]);
+
           throw new Error(
             "Ada kursi yang baru saja dipesan pengguna lain. Silakan pilih ulang."
           );
@@ -432,11 +519,13 @@ export default function BeliTiketPage() {
       }
 
       const orderCode = generateOrderCode();
+
       const payload = {
         order_code: orderCode,
         ticket_category_id: Number(selectedTicket.id),
         quantity: Number(quantity),
       };
+
       if (requiresSeatSelection) {
         payload.seat_ids = selectedSeatIds.map(Number);
       }
@@ -449,13 +538,18 @@ export default function BeliTiketPage() {
         },
         body: JSON.stringify(payload),
       });
+
       const data = await response.json().catch(() => ({}));
 
       if (response.status === 401) {
         localStorage.removeItem("token");
         router.push("/login");
-        throw new Error("Sesi login berakhir. Silakan login kembali.");
+
+        throw new Error(
+          "Sesi login berakhir. Silakan login kembali."
+        );
       }
+
       if (!response.ok || data?.success !== true) {
         throw new Error(
           getErrorMessage(
@@ -467,17 +561,31 @@ export default function BeliTiketPage() {
 
       const order = data?.order;
       const payment = data?.payment;
-      if (!order?.id)
-        throw new Error("Backend tidak mengembalikan informasi pesanan.");
-      if (!payment?.snap_token)
+
+      if (!order?.id) {
+        throw new Error(
+          "Backend tidak mengembalikan informasi pesanan."
+        );
+      }
+
+      if (!payment?.snap_token) {
         throw new Error(
           "Pesanan telah diproses, tetapi Snap Token tidak ditemukan. Periksa transaksi di backend sebelum mencoba kembali."
         );
+      }
 
-      const finalSubtotal = Number(order.subtotal ?? subtotal);
-      const finalServiceFee = Number(order.service_fee ?? SERVICE_FEE);
+      const finalSubtotal = Number(
+        order.subtotal ?? subtotal
+      );
+
+      const finalServiceFee = Number(
+        order.service_fee ?? SERVICE_FEE
+      );
+
       const finalTotal = Number(
-        order.total_price ?? order.total ?? finalSubtotal + finalServiceFee
+        order.total_price ??
+          order.total ??
+          finalSubtotal + finalServiceFee
       );
 
       const checkoutData = {
@@ -485,30 +593,41 @@ export default function BeliTiketPage() {
         payment,
         orderId: order.id,
         orderCode: order.order_code ?? orderCode,
+
         eventId: order.event_id ?? event.id,
+
         eventTitle:
           order.event_name ??
           event.event_name ??
           event.name ??
           event.title ??
           "Event",
+
         ticketCategoryId: selectedTicket.id,
         ticketCategoryName: getCategoryName(selectedTicket),
+
         quantity: Number(order.quantity ?? quantity),
+
         seatMode:
           order.seat_mode ??
           (requiresSeatSelection ? "NUMBERED" : "GENERAL"),
+
         seatIds: order.seat_ids ?? selectedSeatIds,
+
         selectedSeats: selectedSeats.map((seat) => ({
           id: seat.id,
           label: getSeatLabel(seat),
           section: seat.section_name,
         })),
+
         subtotal: finalSubtotal,
         serviceFee: finalServiceFee,
         total: finalTotal,
+
         preferredPaymentMethod,
+
         paymentStatus: order.payment_status ?? "Pending",
+
         snapToken: payment.snap_token,
         redirectUrl: payment.redirect_url ?? null,
       };
@@ -518,21 +637,39 @@ export default function BeliTiketPage() {
         JSON.stringify(checkoutData)
       );
 
-      router.push(`/cari-acara/${order.event_id ?? event.id}/pembayaran`);
+      router.push(
+        `/cari-acara/${order.event_id ?? event.id}/pembayaran`
+      );
     } catch (err) {
       console.error("CREATE ORDER ERROR:", err);
-      setError(err?.message || "Terjadi kesalahan saat membuat pesanan.");
+
+      setError(
+        err?.message ||
+          "Terjadi kesalahan saat membuat pesanan."
+      );
     } finally {
       setCreatingOrder(false);
     }
   };
 
   const eventTitle =
-    event?.event_name ?? event?.name ?? event?.title ?? "Event";
+    event?.event_name ??
+    event?.name ??
+    event?.title ??
+    "Event";
+
   const eventDate =
-    event?.event_date ?? event?.date ?? event?.start_date ?? null;
+    event?.event_date ??
+    event?.date ??
+    event?.start_date ??
+    null;
+
   const eventTime =
-    event?.event_time ?? event?.start_time ?? event?.time ?? null;
+    event?.event_time ??
+    event?.start_time ??
+    event?.time ??
+    null;
+
   const eventVenue =
     event?.venue_name ??
     event?.venue?.venue_name ??
@@ -540,7 +677,9 @@ export default function BeliTiketPage() {
     event?.location ??
     event?.address ??
     "Lokasi belum ditentukan";
+
   const eventCity = event?.city || "";
+
   const eventPoster =
     event?.poster ??
     event?.poster_url ??
@@ -548,30 +687,51 @@ export default function BeliTiketPage() {
     event?.image ??
     null;
 
-  const posterUrl = eventPoster
-    ? eventPoster.startsWith("http")
-      ? eventPoster
-      : `${API_URL}${eventPoster.startsWith("/") ? "" : "/"}${eventPoster}`
-    : null;
+  const posterUrl = getImageUrl(eventPoster);
 
-  const mapQuery = encodeURIComponent(`${eventVenue} ${eventCity}`.trim());
-  const mapEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  // URL gambar seat map dari backend
+  const seatMapUrl = getImageUrl(seatMapImage);
+
+  const mapQuery = encodeURIComponent(
+    `${eventVenue} ${eventCity}`.trim()
+  );
+
+  const mapEmbedUrl =
+    `https://maps.google.com/maps?q=${mapQuery}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
   const canContinue =
     !!selectedTicket &&
     remainingStock > 0 &&
     !creatingOrder &&
     seatSelectionValid &&
-    (!requiresSeatSelection || selectedSeatIds.length === quantity) &&
+    (!requiresSeatSelection ||
+      selectedSeatIds.length === quantity) &&
     ticketCategories.length > 0;
 
   const disabledReason = (() => {
-    if (ticketCategories.length === 0) return "Kategori tiket belum tersedia.";
-    if (!selectedTicket) return "Pilih kategori tiket terlebih dahulu.";
-    if (remainingStock <= 0) return "Stok tiket kategori ini habis.";
-    if (requiresSeatSelection && selectedSeatIds.length !== quantity)
+    if (ticketCategories.length === 0) {
+      return "Kategori tiket belum tersedia.";
+    }
+
+    if (!selectedTicket) {
+      return "Pilih kategori tiket terlebih dahulu.";
+    }
+
+    if (remainingStock <= 0) {
+      return "Stok tiket kategori ini habis.";
+    }
+
+    if (
+      requiresSeatSelection &&
+      selectedSeatIds.length !== quantity
+    ) {
       return `Pilih ${quantity} kursi untuk melanjutkan.`;
-    if (!agree) return "Setujui ketentuan pembelian untuk melanjutkan.";
+    }
+
+    if (!agree) {
+      return "Setujui ketentuan pembelian untuk melanjutkan.";
+    }
+
     return "";
   })();
 
@@ -579,10 +739,15 @@ export default function BeliTiketPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="text-center">
-          <Loader2 size={32} className="mx-auto animate-spin text-[#112250]" />
+          <Loader2
+            size={32}
+            className="mx-auto animate-spin text-[#112250]"
+          />
+
           <h2 className="mt-4 text-sm font-bold text-slate-900">
             Memuat data acara...
           </h2>
+
           <p className="mt-1 text-xs text-slate-500">
             Menghubungkan ke TicketVerse.
           </p>
@@ -595,13 +760,19 @@ export default function BeliTiketPage() {
     return (
       <div className="flex min-h-[60vh] items-center justify-center p-5">
         <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <AlertCircle size={36} className="mx-auto text-red-500" />
+          <AlertCircle
+            size={36}
+            className="mx-auto text-red-500"
+          />
+
           <h2 className="mt-4 text-base font-bold text-slate-900">
             Acara Tidak Ditemukan
           </h2>
+
           <p className="mt-2 text-sm text-slate-500">
             {error || "Informasi acara tidak dapat dimuat."}
           </p>
+
           <button
             onClick={loadData}
             className="mt-6 w-full rounded-xl bg-[#112250] px-5 py-3 text-sm font-bold text-white hover:bg-[#1A326A]"
@@ -626,18 +797,22 @@ export default function BeliTiketPage() {
             >
               <ArrowLeft size={18} />
             </button>
+
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-blue-600">
                 Pemesanan Tiket
               </p>
+
               <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                 Beli Tiket
               </h1>
+
               <p className="mt-0.5 text-xs text-slate-500">
                 Pilih tiket dan kursi favoritmu.
               </p>
             </div>
           </div>
+
           <div className="flex items-center gap-2 self-start rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 sm:self-center">
             <ShieldCheck size={14} />
             Transaksi Aman
@@ -650,8 +825,15 @@ export default function BeliTiketPage() {
           role="alert"
           className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3.5"
         >
-          <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />
-          <p className="text-sm font-medium leading-6 text-red-700">{error}</p>
+          <AlertCircle
+            size={18}
+            className="mt-0.5 shrink-0 text-red-600"
+          />
+
+          <p className="text-sm font-medium leading-6 text-red-700">
+            {error}
+          </p>
+
           <button
             onClick={() => setError("")}
             className="ml-auto text-xs font-bold text-red-600 hover:underline"
@@ -669,7 +851,6 @@ export default function BeliTiketPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-6">
-          
           <section className="overflow-hidden rounded-[24px] border border-[#DDE4ED] bg-white shadow-[0_8px_30px_rgba(17,34,80,0.05)]">
             <div className="p-5 sm:p-6">
               <div className="mb-2 flex items-center gap-2">
@@ -677,9 +858,11 @@ export default function BeliTiketPage() {
                   Event Terpilih
                 </span>
               </div>
+
               <h2 className="text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">
                 {eventTitle}
               </h2>
+
               {event.description && (
                 <p className="mt-3 text-sm leading-relaxed text-slate-500">
                   {event.description}
@@ -699,7 +882,9 @@ export default function BeliTiketPage() {
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center text-white/40">
                     <Ticket size={48} opacity={0.5} />
-                    <span className="mt-2 text-xs">Poster tidak tersedia</span>
+                    <span className="mt-2 text-xs">
+                      Poster tidak tersedia
+                    </span>
                   </div>
                 )}
               </div>
@@ -707,35 +892,41 @@ export default function BeliTiketPage() {
               <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#FBFCFE] p-4 transition hover:bg-white hover:shadow-sm">
                   <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-[#112250]" />
+
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Tanggal
                     </p>
+
                     <p className="mt-1 text-sm font-semibold text-slate-800">
                       {formatTanggal(eventDate)}
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#FBFCFE] p-4 transition hover:bg-white hover:shadow-sm">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#112250]" />
+
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Lokasi
                     </p>
-                    <p className="mt-1 text-sm font-semibold text-slate-800 line-clamp-2">
+
+                    <p className="mt-1 line-clamp-2 text-sm font-semibold text-slate-800">
                       {eventVenue}
                     </p>
                   </div>
                 </div>
 
                 {eventTime && (
-                  <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#FBFCFE] p-4 sm:col-span-2 transition hover:bg-white hover:shadow-sm">
+                  <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-[#FBFCFE] p-4 transition hover:bg-white hover:shadow-sm sm:col-span-2">
                     <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#112250]" />
+
                     <div>
                       <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                         Waktu
                       </p>
+
                       <p className="mt-1 text-sm font-semibold text-slate-800">
                         {eventTime} WIB
                       </p>
@@ -744,7 +935,7 @@ export default function BeliTiketPage() {
                 )}
               </div>
 
-              <div className="mt-4 relative h-48 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm sm:h-56">
+              <div className="relative mt-4 h-48 w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm sm:h-56">
                 <iframe
                   title="Peta Lokasi Acara"
                   width="100%"
@@ -769,10 +960,15 @@ export default function BeliTiketPage() {
 
             {ticketCategories.length === 0 ? (
               <div className="mt-5 rounded-xl border border-dashed border-slate-300 p-8 text-center">
-                <Ticket size={32} className="mx-auto text-slate-300" />
+                <Ticket
+                  size={32}
+                  className="mx-auto text-slate-300"
+                />
+
                 <p className="mt-3 text-sm font-bold text-slate-700">
                   Kategori belum tersedia
                 </p>
+
                 <p className="mt-1 text-xs text-slate-500">
                   Organizer belum menyediakan kategori tiket.
                 </p>
@@ -782,9 +978,11 @@ export default function BeliTiketPage() {
                 {ticketCategories.map((ticket) => {
                   const selected =
                     String(ticket.id) === String(selectedTicketId);
+
                   const stock = getCategoryStock(ticket);
                   const soldOut = stock <= 0;
                   const price = getCategoryPrice(ticket);
+
                   return (
                     <button
                       key={ticket.id}
@@ -807,18 +1005,23 @@ export default function BeliTiketPage() {
                         >
                           {selected && <CheckCircle2 size={12} />}
                         </div>
+
                         <div className="min-w-0">
                           <p className="text-sm font-bold text-slate-900">
                             {getCategoryName(ticket)}
                           </p>
+
                           {ticket.description && (
                             <p className="mt-1 line-clamp-2 text-xs text-slate-500">
                               {ticket.description}
                             </p>
                           )}
+
                           <p
                             className={`mt-2 text-[10px] font-bold uppercase tracking-wider ${
-                              soldOut ? "text-red-600" : "text-emerald-600"
+                              soldOut
+                                ? "text-red-600"
+                                : "text-emerald-600"
                             }`}
                           >
                             {soldOut
@@ -827,10 +1030,12 @@ export default function BeliTiketPage() {
                           </p>
                         </div>
                       </div>
+
                       <div className="shrink-0 text-right">
                         <p className="text-sm font-extrabold text-[#112250]">
                           {formatRupiah(price)}
                         </p>
+
                         <p className="mt-0.5 text-[10px] text-slate-400">
                           per tiket
                         </p>
@@ -856,23 +1061,33 @@ export default function BeliTiketPage() {
                     ? getCategoryName(selectedTicket)
                     : "Pilih kategori tiket"}
                 </p>
+
                 <p className="mt-1 text-xs text-slate-500">
                   {formatRupiah(ticketPrice)} per tiket
                 </p>
               </div>
+
               <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   aria-label="Kurangi jumlah"
-                  disabled={!selectedTicket || quantity <= 1 || creatingOrder}
-                  onClick={() => handleQuantityChange(quantity - 1)}
+                  disabled={
+                    !selectedTicket ||
+                    quantity <= 1 ||
+                    creatingOrder
+                  }
+                  onClick={() =>
+                    handleQuantityChange(quantity - 1)
+                  }
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-100 disabled:opacity-40"
                 >
                   <Minus size={16} />
                 </button>
+
                 <span className="w-8 text-center text-sm font-bold text-slate-900">
                   {quantity}
                 </span>
+
                 <button
                   type="button"
                   aria-label="Tambah jumlah"
@@ -881,7 +1096,9 @@ export default function BeliTiketPage() {
                     quantity >= maxQuantity ||
                     creatingOrder
                   }
-                  onClick={() => handleQuantityChange(quantity + 1)}
+                  onClick={() =>
+                    handleQuantityChange(quantity + 1)
+                  }
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-100 disabled:opacity-40"
                 >
                   <Plus size={16} />
@@ -900,28 +1117,105 @@ export default function BeliTiketPage() {
                   action={
                     <button
                       type="button"
-                      disabled={refreshingSeats || creatingOrder}
+                      disabled={
+                        refreshingSeats || creatingOrder
+                      }
                       onClick={() => loadSeatMap(true)}
                       className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
                     >
                       <RefreshCw
                         size={13}
-                        className={refreshingSeats ? "animate-spin" : ""}
+                        className={
+                          refreshingSeats ? "animate-spin" : ""
+                        }
                       />
                       Perbarui
                     </button>
                   }
                 />
 
+                {/* GAMBAR SEAT MAP DARI BACKEND */}
+                <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-[#F8FAFC] px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <Armchair
+                        size={16}
+                        className="text-[#112250]"
+                      />
+
+                      <div>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          Gambar Denah Venue
+                        </h3>
+
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Referensi tata letak venue dan posisi section.
+                        </p>
+                      </div>
+                    </div>
+
+                    {seatMapUrl && (
+                      <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-700">
+                        Denah tersedia
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="bg-slate-50 p-3 sm:p-5">
+                    {seatMapUrl ? (
+                      <img
+                        src={seatMapUrl}
+                        alt={`Denah tempat duduk ${eventTitle}`}
+                        className="mx-auto max-h-[500px] w-full rounded-xl object-contain"
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                          const fallback =
+                            e.currentTarget.parentElement?.querySelector(
+                              "[data-seat-map-fallback]"
+                            );
+
+                          if (fallback) {
+                            fallback.classList.remove("hidden");
+                          }
+                        }}
+                      />
+                    ) : null}
+
+                    <div
+                      data-seat-map-fallback
+                      className={`flex min-h-[180px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center ${
+                        seatMapUrl ? "hidden" : ""
+                      }`}
+                    >
+                      <Armchair
+                        size={36}
+                        className="text-slate-300"
+                      />
+
+                      <p className="mt-3 text-sm font-bold text-slate-600">
+                        Gambar denah belum tersedia
+                      </p>
+
+                      <p className="mt-1 max-w-sm text-xs leading-5 text-slate-400">
+                        Organizer belum mengunggah gambar denah venue
+                        untuk acara ini. Kamu tetap bisa memilih kursi
+                        melalui denah interaktif di bawah.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
                 <div className="mt-5 flex flex-wrap gap-3">
                   <div className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
                     <span className="h-3 w-3 rounded-full border-2 border-emerald-500 bg-emerald-100 shadow-sm" />
                     Tersedia
                   </div>
+
                   <div className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
                     <span className="h-3 w-3 rounded-full border-2 border-[#112250] bg-[#112250] shadow-sm" />
                     Pilihanmu
                   </div>
+
                   <div className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
                     <span className="h-3 w-3 rounded-full border-2 border-slate-300 bg-slate-200 shadow-sm" />
                     Terisi
@@ -930,38 +1224,54 @@ export default function BeliTiketPage() {
 
                 {categorySections.length === 0 ? (
                   <div className="mt-5 rounded-xl border border-dashed border-red-200 bg-red-50 p-5 text-center">
-                    <AlertCircle size={24} className="mx-auto text-red-500" />
+                    <AlertCircle
+                      size={24}
+                      className="mx-auto text-red-500"
+                    />
+
                     <p className="mt-2 text-sm font-bold text-red-700">
                       Denah kursi belum tersedia
                     </p>
+
                     <p className="mt-1 text-xs text-red-600">
-                      Kategori ini memakai kursi bernomor, tetapi belum memiliki
-                      section.
+                      Kategori ini memakai kursi bernomor, tetapi belum
+                      memiliki section.
                     </p>
                   </div>
                 ) : (
                   <div className="mt-6 space-y-8">
                     {categorySections.map((section) => {
                       const seats = section.seats || [];
-                      
-                      // Ambil semua posisi Y unik untuk menentukan baris (Row A, B, C...)
-                      const uniqueY = [...new Set(seats.map(s => Number(s.position_y) || 0))].sort((a, b) => a - b);
+
+                      const uniqueY = [
+                        ...new Set(
+                          seats.map(
+                            (s) => Number(s.position_y) || 0
+                          )
+                        ),
+                      ].sort((a, b) => a - b);
+
                       const getRowLabel = (y) => {
                         const idx = uniqueY.indexOf(Number(y));
-                        return idx >= 0 ? String.fromCharCode(65 + idx) : "";
+
+                        return idx >= 0
+                          ? String.fromCharCode(65 + idx)
+                          : "";
                       };
 
                       let maxX = 10;
                       let maxY = 10;
-                      seats.forEach(seat => {
+
+                      seats.forEach((seat) => {
                         const x = Number(seat.position_x) || 0;
                         const y = Number(seat.position_y) || 0;
+
                         if (x > maxX) maxX = x;
                         if (y > maxY) maxY = y;
                       });
 
-                      const paddedMaxX = maxX + (maxX * 0.25); // Padding kiri-kanan untuk label baris
-                      const paddedMaxY = maxY + (maxY * 0.15);
+                      const paddedMaxX = maxX + maxX * 0.25;
+                      const paddedMaxY = maxY + maxY * 0.15;
 
                       return (
                         <div
@@ -973,12 +1283,15 @@ export default function BeliTiketPage() {
                               <h3 className="text-sm font-bold text-slate-900">
                                 {section.section_name}
                               </h3>
+
                               <p className="mt-0.5 text-[11px] text-slate-500">
                                 Section {section.section_code}
                               </p>
                             </div>
+
                             <span className="rounded-full bg-white px-3 py-1 text-[10px] font-bold text-[#112250] ring-1 ring-slate-200 shadow-sm">
-                              {seats.filter(isSeatAvailable).length} tersedia
+                              {seats.filter(isSeatAvailable).length}{" "}
+                              tersedia
                             </span>
                           </div>
 
@@ -989,65 +1302,103 @@ export default function BeliTiketPage() {
                           ) : (
                             <div className="overflow-x-auto p-4 sm:p-6">
                               <div className="min-w-[500px]">
-                                {/* STAGE MELENGKUNG */}
                                 <div className="relative mx-auto mb-10 w-3/4 max-w-md">
-                                  <div className="flex h-8 w-full items-center justify-center rounded-b-[50%] bg-gradient-to-b from-[#112250] to-[#0D1F42] shadow-[0_15px_30px_-5px_rgba(17,34,80,0.4)]">
-                                  </div>
-                                  <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] font-bold tracking-[0.4em] text-[#112250]/60 uppercase">
+                                  <div className="flex h-8 w-full items-center justify-center rounded-b-[50%] bg-gradient-to-b from-[#112250] to-[#0D1F42] shadow-[0_15px_30px_-5px_rgba(17,34,80,0.4)]" />
+
+                                  <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-[10px] font-bold uppercase tracking-[0.4em] text-[#112250]/60">
                                     Panggung
                                   </div>
                                 </div>
 
-                                {/* AREA KURSI DENGAN DOT PATTERN */}
                                 <div
-                                  className="relative mx-auto rounded-xl bg-slate-50/50 p-6 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px]"
+                                  className="relative mx-auto rounded-xl bg-slate-50/50 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] p-6 [background-size:16px_16px]"
                                   style={{
                                     aspectRatio: `${paddedMaxX} / ${paddedMaxY}`,
                                   }}
                                 >
                                   {seats.map((seat) => {
                                     const seatId = Number(seat.id);
-                                    const selected = selectedSeatIds.includes(seatId);
-                                    const available = isSeatAvailable(seat);
-                                    const disabled = !available || (!selected && selectedSeatIds.length >= quantity);
-                                        
-                                    const leftPos = ((Number(seat.position_x) || 0) / paddedMaxX * 100) + 10; // Geser sedikit untuk label
-                                    const topPos = ((Number(seat.position_y) || 0) / paddedMaxY * 100);
-                                    const rowLabel = getRowLabel(seat.position_y);
 
-                                    // Tampilkan label baris hanya pada ujung kiri baris tersebut
-                                    const isFirstInRow = seats.find(s => 
-                                      Number(s.position_y) === Number(seat.position_y) && 
-                                      Number(s.position_x) === Math.min(...seats.filter(s2 => Number(s2.position_y) === Number(seat.position_y)).map(s2 => Number(s2.position_x)))
-                                    )?.id === seat.id;
+                                    const selected =
+                                      selectedSeatIds.includes(seatId);
+
+                                    const available =
+                                      isSeatAvailable(seat);
+
+                                    const disabled =
+                                      !available ||
+                                      (!selected &&
+                                        selectedSeatIds.length >= quantity);
+
+                                    const leftPos =
+                                      ((Number(seat.position_x) || 0) /
+                                        paddedMaxX) *
+                                        100 +
+                                      10;
+
+                                    const topPos =
+                                      ((Number(seat.position_y) || 0) /
+                                        paddedMaxY) *
+                                      100;
+
+                                    const rowLabel = getRowLabel(
+                                      seat.position_y
+                                    );
+
+                                    const rowSeats = seats.filter(
+                                      (s) =>
+                                        Number(s.position_y) ===
+                                        Number(seat.position_y)
+                                    );
+
+                                    const minX = Math.min(
+                                      ...rowSeats.map(
+                                        (s) =>
+                                          Number(s.position_x) || 0
+                                      )
+                                    );
+
+                                    const isFirstInRow =
+                                      (Number(seat.position_x) || 0) ===
+                                      minX;
 
                                     return (
                                       <div key={seat.id}>
                                         {isFirstInRow && (
-                                          <span 
-                                            className="absolute text-[11px] font-bold text-slate-400 -translate-y-1/2"
-                                            style={{ 
-                                              left: `${leftPos - 12}%`, 
-                                              top: `${topPos}%` 
+                                          <span
+                                            className="absolute -translate-y-1/2 text-[11px] font-bold text-slate-400"
+                                            style={{
+                                              left: `${leftPos - 12}%`,
+                                              top: `${topPos}%`,
                                             }}
                                           >
                                             {rowLabel}
                                           </span>
                                         )}
+
                                         <button
                                           type="button"
                                           aria-label={`Kursi ${rowLabel}-${seat.seat_number}`}
                                           aria-pressed={selected}
                                           title={`${rowLabel}-${seat.seat_number} - ${
-                                            selected ? "Pilihanmu" : available ? "Tersedia" : "Sudah dipesan"
+                                            selected
+                                              ? "Pilihanmu"
+                                              : available
+                                                ? "Tersedia"
+                                                : "Sudah dipesan"
                                           }`}
-                                          disabled={disabled && !selected}
-                                          onClick={() => handleToggleSeat(seat)}
+                                          disabled={
+                                            disabled && !selected
+                                          }
+                                          onClick={() =>
+                                            handleToggleSeat(seat)
+                                          }
                                           style={{
                                             position: "absolute",
                                             left: `${leftPos}%`,
                                             top: `${topPos}%`,
-                                            transform: "translate(-50%, -50%)",
+                                            transform:
+                                              "translate(-50%, -50%)",
                                           }}
                                           className={`flex h-8 min-w-8 items-center justify-center rounded-t-lg rounded-b-sm border-2 px-1 text-[10px] font-extrabold shadow-sm transition-all duration-200 sm:h-9 sm:min-w-9 sm:text-[11px] ${
                                             selected
@@ -1075,21 +1426,27 @@ export default function BeliTiketPage() {
                 <div className="mt-6 rounded-2xl border border-[#DDE4ED] bg-[#F8FAFC] p-5 shadow-inner">
                   <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-3">
                     <div className="flex items-center gap-2">
-                      <Armchair size={18} className="text-[#112250]" />
+                      <Armchair
+                        size={18}
+                        className="text-[#112250]"
+                      />
+
                       <p className="text-sm font-bold text-[#112250]">
                         Kursi Dipilih
                       </p>
                     </div>
+
                     <span
                       className={`rounded-lg px-3 py-1 text-xs font-bold shadow-sm ${
                         seatSelectionValid
-                          ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
-                          : "bg-amber-100 text-amber-700 border border-amber-200"
+                          ? "border border-emerald-200 bg-emerald-100 text-emerald-700"
+                          : "border border-amber-200 bg-amber-100 text-amber-700"
                       }`}
                     >
                       {selectedSeatIds.length} / {quantity} Kursi
                     </span>
                   </div>
+
                   <div className="mt-4 flex flex-wrap gap-2">
                     {selectedSeats.length > 0 ? (
                       selectedSeats.map((seat) => (
@@ -1100,18 +1457,26 @@ export default function BeliTiketPage() {
                           <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#112250] text-[8px] text-white">
                             {seat.section_code}
                           </span>
+
                           {seat.row_label}-{seat.seat_number}
                         </span>
                       ))
                     ) : (
-                      <p className="text-xs text-slate-500 italic">
-                        Belum ada kursi yang dipilih. Silakan klik kursi berwarna hijau pada denah di atas.
+                      <p className="text-xs italic text-slate-500">
+                        Belum ada kursi yang dipilih. Silakan klik kursi
+                        berwarna hijau pada denah di atas.
                       </p>
                     )}
                   </div>
-                  <p className="mt-4 text-[11px] leading-5 text-slate-500 flex items-start gap-1.5">
-                    <ShieldCheck size={14} className="shrink-0 text-slate-400" />
-                    Kursi akan dikunci oleh sistem selama 10 menit setelah pesanan berhasil dibuat.
+
+                  <p className="mt-4 flex items-start gap-1.5 text-[11px] leading-5 text-slate-500">
+                    <ShieldCheck
+                      size={14}
+                      className="shrink-0 text-slate-400"
+                    />
+
+                    Kursi akan dikunci oleh sistem selama 10 menit
+                    setelah pesanan berhasil dibuat.
                   </p>
                 </div>
               </div>
@@ -1124,16 +1489,22 @@ export default function BeliTiketPage() {
               title="Preferensi Pembayaran"
               subtitle="Metode final dipilih di halaman pembayaran Midtrans."
             />
+
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {PAYMENT_METHODS.map((method) => {
                 const Icon = method.icon;
-                const active = preferredPaymentMethod === method.value;
+
+                const active =
+                  preferredPaymentMethod === method.value;
+
                 return (
                   <button
                     key={method.value}
                     type="button"
                     disabled={creatingOrder}
-                    onClick={() => setPreferredPaymentMethod(method.value)}
+                    onClick={() =>
+                      setPreferredPaymentMethod(method.value)
+                    }
                     className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition ${
                       active
                         ? "border-[#112250] bg-[#F8FAFC] ring-1 ring-[#112250]"
@@ -1149,6 +1520,7 @@ export default function BeliTiketPage() {
                     >
                       <Icon size={16} />
                     </div>
+
                     <span className="text-sm font-bold text-slate-700">
                       {method.label}
                     </span>
@@ -1156,6 +1528,7 @@ export default function BeliTiketPage() {
                 );
               })}
             </div>
+
             <p className="mt-3 text-[10px] leading-5 text-slate-400">
               Preferensi ini hanya untuk tampilan. Backend Midtrans tetap
               menentukan metode yang digunakan saat checkout.
@@ -1174,10 +1547,11 @@ export default function BeliTiketPage() {
                 }}
                 className="mt-0.5 h-4 w-4 accent-[#112250]"
               />
+
               <span className="text-xs leading-6 text-slate-500">
-                Saya menyetujui ketentuan pembelian tiket dan memahami bahwa
-                pesanan akan diproses setelah pembayaran berhasil dikonfirmasi
-                oleh sistem TicketVerse.
+                Saya menyetujui ketentuan pembelian tiket dan memahami
+                bahwa pesanan akan diproses setelah pembayaran berhasil
+                dikonfirmasi oleh sistem TicketVerse.
               </span>
             </label>
           </section>
@@ -1185,18 +1559,21 @@ export default function BeliTiketPage() {
 
         <aside className="h-fit lg:sticky lg:top-24">
           <section className="relative overflow-hidden rounded-[28px] border border-[#DDE4ED] bg-white shadow-[0_24px_80px_-15px_rgba(17,34,80,0.15)]">
-            <div className="absolute top-0 right-0 h-40 w-40 translate-x-1/3 -translate-y-1/3 rounded-full bg-gradient-to-br from-[#EEF3F9] to-transparent blur-2xl" />
-            
+            <div className="absolute right-0 top-0 h-40 w-40 translate-x-1/3 -translate-y-1/3 rounded-full bg-gradient-to-br from-[#EEF3F9] to-transparent blur-2xl" />
+
             <div className="relative border-b border-slate-100 bg-white/80 p-6 backdrop-blur-md">
               <div className="flex items-center gap-4">
                 <div className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#112250] to-[#1A326A] text-white shadow-lg shadow-[#112250]/30">
                   <ShoppingBag size={22} />
-                  <Sparkles size={12} className="absolute -top-1 -right-1 text-amber-400" />
+
+                  <Sparkles className="absolute -right-1 -top-1 text-amber-400" size={12} />
                 </div>
+
                 <div>
                   <h2 className="text-lg font-black tracking-tight text-[#112250]">
                     Ringkasan Pesanan
                   </h2>
+
                   <p className="mt-0.5 text-xs font-medium text-slate-500">
                     Konfirmasi detail sebelum lanjut.
                   </p>
@@ -1209,15 +1586,19 @@ export default function BeliTiketPage() {
                 <p className="text-base font-bold leading-snug text-slate-900">
                   {eventTitle}
                 </p>
+
                 <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-[#EEF3F9] px-2.5 py-1 text-xs font-bold text-[#112250]">
                   <Ticket size={12} />
+
                   {selectedTicket
                     ? getCategoryName(selectedTicket)
                     : "Kategori belum dipilih"}
                 </div>
+
                 {requiresSeatSelection && (
-                  <p className="mt-2.5 text-xs font-semibold text-amber-600 flex items-center gap-1.5">
-                    <AlertCircle size={13} /> {selectedSeatIds.length} kursi dipilih
+                  <p className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-amber-600">
+                    <AlertCircle size={13} />
+                    {selectedSeatIds.length} kursi dipilih
                   </p>
                 )}
               </div>
@@ -1227,6 +1608,7 @@ export default function BeliTiketPage() {
                   <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Detail Kursi
                   </p>
+
                   {selectedSeats.length > 0 ? (
                     <div className="flex flex-wrap gap-2">
                       {selectedSeats.map((seat) => (
@@ -1234,12 +1616,13 @@ export default function BeliTiketPage() {
                           key={seat.id}
                           className="rounded-lg border border-[#DDE4ED] bg-[#F8FAFC] px-2.5 py-1.5 text-[11px] font-bold text-[#112250] shadow-sm"
                         >
-                          {seat.section_code} - {seat.row_label}-{seat.seat_number}
+                          {seat.section_code} - {seat.row_label}-
+                          {seat.seat_number}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 italic">
+                    <p className="text-xs italic text-slate-400">
                       Belum memilih kursi.
                     </p>
                   )}
@@ -1248,25 +1631,40 @@ export default function BeliTiketPage() {
 
               <div className="mt-5 space-y-3.5">
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-slate-500">Harga tiket</span>
+                  <span className="text-slate-500">
+                    Harga tiket
+                  </span>
+
                   <span className="font-semibold text-slate-900">
                     {formatRupiah(ticketPrice)}
                   </span>
                 </div>
+
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-slate-500">Jumlah tiket</span>
+                  <span className="text-slate-500">
+                    Jumlah tiket
+                  </span>
+
                   <span className="font-semibold text-slate-900">
                     {quantity} tiket
                   </span>
                 </div>
+
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-slate-500">Subtotal</span>
+                  <span className="text-slate-500">
+                    Subtotal
+                  </span>
+
                   <span className="font-semibold text-slate-900">
                     {formatRupiah(subtotal)}
                   </span>
                 </div>
+
                 <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-slate-500">Biaya layanan</span>
+                  <span className="text-slate-500">
+                    Biaya layanan
+                  </span>
+
                   <span className="font-semibold text-slate-900">
                     {formatRupiah(serviceFee)}
                   </span>
@@ -1274,9 +1672,10 @@ export default function BeliTiketPage() {
               </div>
 
               <div className="mt-5 flex flex-col items-center justify-between gap-1 rounded-2xl bg-gradient-to-r from-[#0D1F42] to-[#112250] p-4 text-white shadow-inner sm:flex-row">
-                <span className="text-xs font-semibold text-blue-200 uppercase tracking-widest">
+                <span className="text-xs font-semibold uppercase tracking-widest text-blue-200">
                   Total Pembayaran
                 </span>
+
                 <span className="text-2xl font-black text-white">
                   {formatRupiah(total)}
                 </span>
@@ -1288,9 +1687,10 @@ export default function BeliTiketPage() {
                     size={16}
                     className="mt-0.5 shrink-0 text-emerald-600"
                   />
+
                   <p className="text-[11px] font-medium leading-5 text-emerald-800">
-                    Pembayaran via Midtrans. Validasi stok & reservasi kursi
-                    dilakukan backend secara aman.
+                    Pembayaran via Midtrans. Validasi stok & reservasi
+                    kursi dilakukan backend secara aman.
                   </p>
                 </div>
               </div>
@@ -1304,22 +1704,31 @@ export default function BeliTiketPage() {
                 >
                   {creatingOrder ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
+                      <Loader2
+                        size={16}
+                        className="animate-spin"
+                      />
+
                       Membuat Pesanan...
                     </>
                   ) : (
                     <>
                       <span className="relative z-10 flex items-center gap-2">
                         Lanjut ke Pembayaran
-                        <ChevronRight size={16} className="transition group-hover:translate-x-0.5" />
+
+                        <ChevronRight
+                          size={16}
+                          className="transition group-hover:translate-x-0.5"
+                        />
                       </span>
+
                       <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
                     </>
                   )}
                 </button>
 
                 {!canContinue && disabledReason && (
-                  <div className="flex items-center justify-center gap-1.5 rounded-lg bg-amber-50 p-2.5 border border-amber-100 text-center text-[11px] font-medium text-amber-700">
+                  <div className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-100 bg-amber-50 p-2.5 text-center text-[11px] font-medium text-amber-700">
                     <AlertCircle size={13} />
                     {disabledReason}
                   </div>
@@ -1336,8 +1745,8 @@ export default function BeliTiketPage() {
               </div>
 
               <p className="mt-4 text-center text-[10px] leading-5 text-slate-400">
-                Dengan melanjutkan, pesanan dibuat dan stok tiket diperbarui
-                oleh sistem TicketVerse.
+                Dengan melanjutkan, pesanan dibuat dan stok tiket
+                diperbarui oleh sistem TicketVerse.
               </p>
             </div>
           </section>
