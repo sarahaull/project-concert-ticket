@@ -42,6 +42,7 @@ const API_BASE = (
   .replace(/\/api$/i, "");
 
 const TICKET_DETAIL_ENDPOINT = `${API_BASE}/api/tickets`;
+const REFUNDS_ENDPOINT = `${API_BASE}/api/refunds/my`;
 
 const isPaymentSuccessful = (status) =>
   ["paid", "success", "settlement"].includes(
@@ -163,6 +164,43 @@ const getCheckInStatus = (status) => {
     className: "bg-blue-50 text-[#3B507D] border-blue-200",
     icon: Ticket,
   };
+};
+
+const getRefundStatus = (status) => {
+  const normalized = String(status || "").trim().toUpperCase();
+
+  const statuses = {
+    PENDING: {
+      label: "Refund Sedang Diperiksa",
+      description:
+        "Pengajuan pengembalian dana sedang diperiksa oleh Super Admin.",
+      className: "bg-amber-50 text-amber-700 border-amber-200",
+      icon: AlertCircle,
+    },
+    APPROVED: {
+      label: "Refund Disetujui",
+      description:
+        "Pengajuan refund telah disetujui dan sedang menunggu proses pengembalian dana.",
+      className: "bg-blue-50 text-blue-700 border-blue-200",
+      icon: CheckCircle2,
+    },
+    REJECTED: {
+      label: "Refund Ditolak",
+      description:
+        "Pengajuan refund tidak disetujui. Tiket mengikuti status pembayaran yang tercatat.",
+      className: "bg-rose-50 text-rose-700 border-rose-200",
+      icon: AlertCircle,
+    },
+    REFUNDED: {
+      label: "Dana Berhasil Dikembalikan",
+      description:
+        "Pengembalian dana telah diselesaikan. Tiket ini sudah tidak dapat digunakan untuk check-in.",
+      className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      icon: CheckCircle2,
+    },
+  };
+
+  return statuses[normalized] || null;
 };
 
 const getAssetUrl = (value) => {
@@ -472,10 +510,60 @@ export default function TicketDetailPage() {
   const ticketId = params?.id;
 
   const [ticket, setTicket] = useState(null);
+  const [orderTickets, setOrderTickets] = useState([]);
+  const [refund, setRefund] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
+
+  const fetchRefund = useCallback(async (token, currentTicket) => {
+    try {
+      const response = await fetch(REFUNDS_ENDPOINT, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/json",
+        },
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        console.warn("Gagal mengambil data refund:", response.status);
+        setRefund(null);
+        return;
+      }
+
+      const data = await response.json();
+
+      const refundRows = Array.isArray(data?.refunds)
+        ? data.refunds
+        : [];
+
+      const currentOrderCode = String(
+        currentTicket?.order_code || ""
+      ).trim();
+
+      const currentOrderId = Number(currentTicket?.order_id || 0);
+
+      const matchedRefund = refundRows.find((item) => {
+        const sameOrderId =
+          currentOrderId > 0 &&
+          Number(item?.order_id || 0) === currentOrderId;
+
+        const sameOrderCode =
+          currentOrderCode &&
+          String(item?.order_code || "").trim() === currentOrderCode;
+
+        return sameOrderId || sameOrderCode;
+      });
+
+      setRefund(matchedRefund || null);
+    } catch (err) {
+      console.error("GET REFUND ERROR:", err);
+      setRefund(null);
+    }
+  }, []);
 
   const fetchTicket = useCallback(
     async (showLoading = true) => {
@@ -550,6 +638,59 @@ export default function TicketDetailPage() {
         }
 
         setTicket(data.ticket);
+
+        // Ambil status refund untuk pesanan tiket ini.
+        await fetchRefund(token, data.ticket);
+
+        // Ambil semua tiket yang berada dalam order yang sama.
+        // Jika endpoint daftar tiket gagal, halaman tetap menampilkan tiket utama.
+        try {
+          const ticketsResponse = await fetch(TICKET_DETAIL_ENDPOINT, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/json",
+            },
+            cache: "no-store",
+          });
+
+          const ticketsRaw = await ticketsResponse.text();
+          let ticketsData = {};
+
+          try {
+            ticketsData = ticketsRaw ? JSON.parse(ticketsRaw) : {};
+          } catch {
+            ticketsData = {};
+          }
+
+          const ticketRows = Array.isArray(ticketsData)
+            ? ticketsData
+            : Array.isArray(ticketsData?.tickets)
+              ? ticketsData.tickets
+              : Array.isArray(ticketsData?.data?.tickets)
+                ? ticketsData.data.tickets
+                : Array.isArray(ticketsData?.data)
+                  ? ticketsData.data
+                  : [];
+
+          const currentOrderCode = String(
+            data.ticket?.order_code || ""
+          );
+
+          const relatedTickets = ticketRows
+            .filter(
+              (item) =>
+                String(item?.order_code || "") === currentOrderCode
+            )
+            .sort((a, b) => Number(a?.id || 0) - Number(b?.id || 0));
+
+          setOrderTickets(
+            relatedTickets.length > 0 ? relatedTickets : [data.ticket]
+          );
+        } catch (listError) {
+          console.error("GET ORDER TICKETS ERROR:", listError);
+          setOrderTickets([data.ticket]);
+        }
       } catch (err) {
         console.error("GET DETAIL TICKET ERROR:", err);
 
@@ -561,7 +702,7 @@ export default function TicketDetailPage() {
         setRefreshing(false);
       }
     },
-    [ticketId, router]
+    [ticketId, router, fetchRefund]
   );
 
   useEffect(() => {
@@ -573,17 +714,36 @@ export default function TicketDetailPage() {
     [ticket?.payment_status]
   );
 
-  const checkInStatus = useMemo(
-    () => getCheckInStatus(ticket?.check_in),
-    [ticket?.check_in]
-  );
+  const refundStatus = String(refund?.status || "")
+    .trim()
+    .toUpperCase();
+
+  const refundInfo = getRefundStatus(refundStatus);
+
+  const isRefunded = refundStatus === "REFUNDED";
+
+  const checkInStatus = useMemo(() => {
+    if (isRefunded) {
+      return {
+        label: "Tiket Telah Direfund",
+        className: "bg-rose-50 text-rose-700 border-rose-200",
+        icon: AlertCircle,
+      };
+    }
+
+    return getCheckInStatus(ticket?.check_in);
+  }, [ticket?.check_in, isRefunded]);
 
   const PaymentIcon = paymentStatus.icon;
   const CheckInIcon = checkInStatus.icon;
 
-  const paymentIsSuccessful = isPaymentSuccessful(ticket?.payment_status);
+  const paymentIsSuccessful = isPaymentSuccessful(
+    ticket?.payment_status
+  );
 
-  const qrCode = paymentIsSuccessful
+  const ticketCanBeUsed = paymentIsSuccessful && !isRefunded;
+
+  const qrCode = ticketCanBeUsed
     ? String(ticket?.qr_code || "").trim()
     : "";
 
@@ -601,7 +761,7 @@ export default function TicketDetailPage() {
   const orderDate = formatDateTime(ticket?.order_date);
 
   const handleCopy = async () => {
-    if (!ticket?.ticket_code) return;
+    if (!ticket?.ticket_code || isRefunded) return;
 
     try {
       await navigator.clipboard.writeText(ticket.ticket_code);
@@ -617,6 +777,11 @@ export default function TicketDetailPage() {
   };
 
   const handleDownloadQR = async () => {
+    if (isRefunded) {
+      alert("Tiket ini telah direfund dan QR Code tidak dapat digunakan.");
+      return;
+    }
+
     if (!qrCode) {
       alert("QR Code belum tersedia. Pastikan pembayaran tiket berhasil.");
       return;
@@ -653,6 +818,11 @@ export default function TicketDetailPage() {
   };
 
   const handlePrint = () => {
+    if (isRefunded) {
+      alert("Tiket yang sudah direfund tidak dapat dicetak.");
+      return;
+    }
+
     window.print();
   };
 
@@ -764,13 +934,15 @@ export default function TicketDetailPage() {
 
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[10px] font-bold ${
-                    String(ticket.check_in || "").toLowerCase() === "sudah"
-                      ? "border-emerald-300/30 bg-emerald-400/20 text-emerald-100"
-                      : "border-amber-300/30 bg-amber-400/20 text-amber-100"
+                    isRefunded
+                      ? "border-rose-300/30 bg-rose-400/20 text-rose-100"
+                      : String(ticket.check_in || "").toLowerCase() === "sudah"
+                        ? "border-emerald-300/30 bg-emerald-400/20 text-emerald-100"
+                        : "border-amber-300/30 bg-amber-400/20 text-amber-100"
                   }`}
                 >
                   <span className="h-2 w-2 rounded-full bg-current" />
-                  {checkInStatus.label}
+                  {isRefunded ? "Tiket Direfund" : checkInStatus.label}
                 </span>
               </div>
 
@@ -869,6 +1041,80 @@ export default function TicketDetailPage() {
           </div>
         </div>
       </div>
+
+      {refundInfo && (
+        <section className="mb-6 rounded-2xl border border-[#D8D0C4]/30 bg-white p-5 shadow-lg sm:p-6">
+          <div className="flex flex-wrap items-start gap-3">
+            <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#F7F8FA]">
+              <refundInfo.icon className="h-5 w-5 text-[#3B507D]" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-bold text-[#112250]">
+                  Informasi Pengembalian Dana
+                </p>
+
+                <span
+                  className={`rounded-full border px-3 py-1 text-[10px] font-bold ${refundInfo.className}`}
+                >
+                  {refundInfo.label}
+                </span>
+              </div>
+
+              <p className="mt-2 text-xs leading-6 text-[#9B907F]">
+                {refundInfo.description}
+              </p>
+
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-xl bg-[#F7F8FA] p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#9B907F]">
+                    Nominal Refund
+                  </p>
+                  <p className="mt-1 text-sm font-extrabold text-[#112250]">
+                    {formatRupiah(refund?.amount)}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-[#F7F8FA] p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#9B907F]">
+                    Tanggal Pengembalian
+                  </p>
+                  <p className="mt-1 text-sm font-extrabold text-[#112250]">
+                    {refund?.refunded_at
+                      ? formatDateTime(refund.refunded_at)
+                      : refund?.reviewed_at
+                        ? formatDateTime(refund.reviewed_at)
+                        : "-"}
+                  </p>
+                </div>
+              </div>
+
+              {refund?.rejection_reason && refundStatus === "REJECTED" && (
+                <div className="mt-3 rounded-xl border border-rose-100 bg-rose-50 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-rose-700">
+                    Alasan Penolakan
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-rose-700">
+                    {refund.rejection_reason}
+                  </p>
+                </div>
+              )}
+
+              {refund?.admin_note && (
+                <div className="mt-3 rounded-xl border border-[#D8D0C4]/40 bg-[#F7F8FA] p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#9B907F]">
+                    Catatan Super Admin
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-[#3B507D]">
+                    {refund.admin_note}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="grid min-w-0 grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="min-w-0 space-y-6 xl:col-span-2">
@@ -1009,6 +1255,135 @@ export default function TicketDetailPage() {
             </div>
           </section>
 
+          {/* SEMUA TIKET DALAM ORDER YANG SAMA */}
+          <section className="overflow-hidden rounded-3xl border border-[#D8D0C4]/30 bg-white shadow-xl">
+            <div className="border-b border-[#D8D0C4]/30 px-5 py-5 sm:px-6">
+              <SectionHeading
+                icon={Ticket}
+                title="Tiket dalam Pesanan Ini"
+                description="Setiap tiket memiliki kode dan QR Code masing-masing"
+              />
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F7F8FA] px-4 py-3">
+                <span className="text-xs text-[#9B907F]">Kode Pesanan</span>
+                <span className="break-all font-mono text-xs font-bold text-[#112250]">
+                  {ticket.order_code || "-"}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-bold text-[#112250]">
+                  Total {orderTickets.length} tiket
+                </p>
+                <span className="rounded-full border border-[#D8D0C4]/50 bg-[#F7F8FA] px-3 py-1 text-[10px] font-bold text-[#3B507D]">
+                  {orderTickets.length} E-Ticket
+                </span>
+              </div>
+
+              {orderTickets.map((orderTicket, index) => {
+                const itemPaid = isPaymentSuccessful(
+                  orderTicket?.payment_status || ticket.payment_status
+                );
+
+                const itemQrCode =
+                  itemPaid && !isRefunded
+                    ? String(orderTicket?.qr_code || "").trim()
+                    : "";
+
+                const itemCheckIn = isRefunded
+                  ? {
+                      label: "Tiket Direfund",
+                      className:
+                        "bg-rose-50 text-rose-700 border-rose-200",
+                      icon: AlertCircle,
+                    }
+                  : getCheckInStatus(orderTicket?.check_in);
+
+                return (
+                  <article
+                    key={orderTicket?.id || orderTicket?.ticket_code || index}
+                    className="overflow-hidden rounded-2xl border border-[#D8D0C4]/50 bg-white"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3 bg-[#112250] px-4 py-3">
+                      <div>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/60">
+                          TicketVerse E-Ticket
+                        </p>
+                        <p className="mt-1 text-sm font-extrabold text-white">
+                          Tiket #{index + 1}
+                        </p>
+                      </div>
+                      <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-bold text-white">
+                        {itemCheckIn.label}
+                      </span>
+                    </div>
+
+                    <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                      <div className="min-w-0 space-y-3">
+                        <div>
+                          <p className="text-[9px] font-bold uppercase tracking-wider text-[#9B907F]">
+                            Nama Event
+                          </p>
+                          <h3 className="mt-1 break-words text-base font-extrabold text-[#112250]">
+                            {orderTicket?.event_name || ticket.event_name || "Event"}
+                          </h3>
+                          <p className="mt-1 text-xs text-[#3B507D]">
+                            {orderTicket?.category_name || ticket.category_name || "-"}
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div className="rounded-xl bg-[#F7F8FA] p-3">
+                            <p className="text-[9px] font-bold uppercase tracking-wider text-[#9B907F]">
+                              Kode Tiket
+                            </p>
+                            <p className="mt-1 break-all font-mono text-xs font-extrabold text-[#112250]">
+                              {orderTicket?.ticket_code || "-"}
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-[#F7F8FA] p-3">
+                            <p className="text-[9px] font-bold uppercase tracking-wider text-[#9B907F]">
+                              Nomor Kursi
+                            </p>
+                            <p className="mt-1 break-words text-xs font-extrabold text-[#112250]">
+                              {orderTicket?.seat_number || orderTicket?.section_name || "General Admission"}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full border border-[#D8D0C4]/50 bg-[#F7F8FA] px-3 py-1 text-[10px] font-bold text-[#3B507D]">
+                            {isRefunded
+                              ? "Tiket Direfund"
+                              : itemPaid
+                                ? "Pembayaran Berhasil"
+                                : "Menunggu Pembayaran"}
+                          </span>
+                          <span className="text-[10px] text-[#9B907F]">
+                            ID Tiket: #{orderTicket?.id || "-"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-center gap-2">
+                        <QRCodeBox
+                          value={itemQrCode}
+                          disabled={!itemPaid || isRefunded}
+                        />
+                        <p className="max-w-[240px] text-center text-[10px] text-[#9B907F]">
+                          {isRefunded
+                            ? "QR Code tidak berlaku karena tiket telah direfund"
+                            : "QR Code khusus untuk tiket ini"}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
           <SeatInformation ticket={ticket} />
 
           <section className="overflow-hidden rounded-3xl border border-[#D8D0C4]/30 bg-white shadow-xl">
@@ -1092,7 +1467,7 @@ export default function TicketDetailPage() {
                   <button
                     type="button"
                     onClick={handleCopy}
-                    disabled={!ticket.ticket_code}
+                    disabled={!ticket.ticket_code || isRefunded}
                     className="inline-flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#112250] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md disabled:opacity-50"
                   >
                     {copied ? (
@@ -1152,8 +1527,9 @@ export default function TicketDetailPage() {
 
                 <ul className="mt-3 space-y-2 text-xs leading-relaxed text-gray-500 sm:text-sm">
                   <li>
-                    Tunjukkan QR Code tiket kepada petugas saat memasuki area
-                    event.
+                    {isRefunded
+                      ? "Tiket ini telah direfund dan tidak dapat digunakan untuk memasuki event."
+                      : "Tunjukkan QR Code tiket kepada petugas saat memasuki area event."}
                   </li>
                   <li>
                     Pastikan nama event, kategori, dan posisi kursi sesuai
@@ -1188,7 +1564,9 @@ export default function TicketDetailPage() {
                   </h2>
 
                   <p className="mt-1 text-xs text-white/60">
-                    Tunjukkan QR ini saat check-in
+                    {isRefunded
+                      ? "Tiket ini sudah tidak berlaku"
+                      : "Tunjukkan QR ini saat check-in"}
                   </p>
                 </div>
               </div>
@@ -1196,19 +1574,27 @@ export default function TicketDetailPage() {
               <div className="p-5 sm:p-6">
                 <QRCodeBox
                   value={qrCode}
-                  disabled={!paymentIsSuccessful}
+                  disabled={!ticketCanBeUsed}
                 />
 
                 <div
-                  className={`mt-5 flex items-center gap-3 rounded-2xl border p-4 ${checkInStatus.className}`}
+                  className={`mt-5 flex items-center gap-3 rounded-2xl border p-4 ${
+                    isRefunded
+                      ? "bg-rose-50 text-rose-700 border-rose-200"
+                      : checkInStatus.className
+                  }`}
                 >
                   <CheckInIcon className="h-5 w-5 flex-shrink-0" />
 
                   <div className="min-w-0">
-                    <p className="text-xs font-bold">{checkInStatus.label}</p>
+                    <p className="text-xs font-bold">
+                      {checkInStatus.label}
+                    </p>
 
                     <p className="mt-0.5 text-[10px] opacity-70">
-                      Status tiket dari server
+                      {isRefunded
+                        ? "Tiket tidak dapat digunakan lagi"
+                        : "Status tiket dari server"}
                     </p>
                   </div>
                 </div>
@@ -1217,7 +1603,7 @@ export default function TicketDetailPage() {
                   <button
                     type="button"
                     onClick={handleDownloadQR}
-                    disabled={!qrCode}
+                    disabled={!qrCode || isRefunded}
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#112250] to-[#3B507D] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Download className="h-4 w-4" />
@@ -1227,7 +1613,8 @@ export default function TicketDetailPage() {
                   <button
                     type="button"
                     onClick={handlePrint}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8D0C4]/50 bg-[#F7F8FA] px-4 py-3 text-sm font-bold text-[#112250] transition hover:bg-white hover:shadow-md"
+                    disabled={isRefunded}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#D8D0C4]/50 bg-[#F7F8FA] px-4 py-3 text-sm font-bold text-[#112250] transition hover:bg-white hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Printer className="h-4 w-4" />
                     Cetak Tiket
@@ -1298,6 +1685,15 @@ export default function TicketDetailPage() {
                     {ticket.payment_status || "-"}
                   </span>
                 </div>
+
+                {refundInfo && (
+                  <div className="flex items-start justify-between gap-3 border-t border-[#D8D0C4]/40 pt-3 text-xs">
+                    <span className="text-[#9B907F]">Status Refund</span>
+                    <span className="text-right font-bold text-[#112250]">
+                      {refundInfo.label}
+                    </span>
+                  </div>
+                )}
               </div>
             </section>
 

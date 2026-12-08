@@ -2,8 +2,6 @@
 const crypto = require("crypto");
 const db = require("../config/db");
 
-
-
 const getUserId = (req) => Number(req.user?.id);
 
 const sendServerError = (res, error, message) => {
@@ -40,8 +38,27 @@ const getAllTickets = async (req, res) => {
       SELECT
         t.id,
         t.order_detail_id,
-        t.qr_code,
-        t.ticket_code,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN NULL
+          ELSE t.qr_code
+        END AS qr_code,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN NULL
+          ELSE t.ticket_code
+        END AS ticket_code,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN 1
+          ELSE 0
+        END AS is_refunded,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN 'REFUNDED'
+          ELSE NULL
+        END AS refund_status,
+
         t.check_in,
         t.created_at,
         t.seat_id,
@@ -77,16 +94,20 @@ const getAllTickets = async (req, res) => {
 
       FROM tickets t
 
-      JOIN order_details od
+      INNER JOIN order_details od
         ON t.order_detail_id = od.id
 
-      JOIN orders o
+      INNER JOIN orders o
         ON od.order_id = o.id
 
-      JOIN ticket_categories tc
+      LEFT JOIN refund_requests rr
+        ON rr.order_id = o.id
+        AND rr.status = 'REFUNDED'
+
+      INNER JOIN ticket_categories tc
         ON od.ticket_category_id = tc.id
 
-      JOIN events e
+      INNER JOIN events e
         ON tc.event_id = e.id
 
       LEFT JOIN event_seats es
@@ -150,8 +171,27 @@ const getTicketById = async (req, res) => {
         t.id,
         t.order_detail_id,
         t.seat_id,
-        t.qr_code,
-        t.ticket_code,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN NULL
+          ELSE t.qr_code
+        END AS qr_code,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN NULL
+          ELSE t.ticket_code
+        END AS ticket_code,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN 1
+          ELSE 0
+        END AS is_refunded,
+
+        CASE
+          WHEN rr.id IS NOT NULL THEN 'REFUNDED'
+          ELSE NULL
+        END AS refund_status,
+
         t.check_in,
         t.created_at AS ticket_created_at,
 
@@ -211,6 +251,10 @@ const getTicketById = async (req, res) => {
       INNER JOIN orders o
         ON od.order_id = o.id
 
+      LEFT JOIN refund_requests rr
+        ON rr.order_id = o.id
+        AND rr.status = 'REFUNDED'
+
       INNER JOIN users u
         ON o.user_id = u.id
 
@@ -267,9 +311,7 @@ const checkInTicket = async (req, res) => {
   const userId = getUserId(req);
   const role = String(req.user?.role || "").toLowerCase();
 
-  // ----------------------------------------------------------
-  // VALIDASI ROLE
-  // ----------------------------------------------------------
+
 
   if (!userId) {
     return res.status(401).json({
@@ -285,14 +327,12 @@ const checkInTicket = async (req, res) => {
     });
   }
 
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
   // VALIDASI QR CODE
-  // ----------------------------------------------------------
+  // --------------------------------------------------------
 
   const qrCode = String(req.body?.qr_code || "").trim();
 
-  // Mendukung token QR baru (64 karakter hex) dan QR tiket lama
-  // yang sebelumnya menggunakan ticket_code sebagai qr_code.
   if (!qrCode || qrCode.length > 512) {
     return res.status(400).json({
       success: false,
@@ -309,9 +349,9 @@ const checkInTicket = async (req, res) => {
 
     await connection.beginTransaction();
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // CARI TIKET DAN KUNCI ROW
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     const [tickets] = await connection.query(
       `
@@ -329,6 +369,8 @@ const checkInTicket = async (req, res) => {
         o.order_code,
         o.user_id,
         o.payment_status,
+
+        rr.id AS refunded_request_id,
 
         u.fullname,
         u.email,
@@ -357,6 +399,10 @@ const checkInTicket = async (req, res) => {
       INNER JOIN orders o
         ON od.order_id = o.id
 
+      LEFT JOIN refund_requests rr
+        ON rr.order_id = o.id
+        AND rr.status = 'REFUNDED'
+
       INNER JOIN users u
         ON o.user_id = u.id
 
@@ -380,9 +426,9 @@ const checkInTicket = async (req, res) => {
       [qrCode]
     );
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // QR TIDAK DITEMUKAN
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     if (!tickets.length) {
       await connection.query(
@@ -409,9 +455,9 @@ const checkInTicket = async (req, res) => {
 
     const ticket = tickets[0];
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // VALIDASI KEPEMILIKAN EVENT
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     if (
       role === "event_organizer" &&
@@ -444,9 +490,42 @@ const checkInTicket = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
+    // VALIDASI REFUND
+    // ------------------------------------------------------
+
+    if (ticket.refunded_request_id) {
+      await connection.query(
+        `
+        INSERT INTO ticket_checkins (
+          ticket_id,
+          event_id,
+          scanned_by,
+          qr_fingerprint,
+          result
+        )
+        VALUES (?, ?, ?, ?, 'INVALID')
+        `,
+        [
+          ticket.id,
+          ticket.event_id,
+          userId,
+          fingerprint,
+        ]
+      );
+
+      await connection.commit();
+
+      return res.status(410).json({
+        success: false,
+        code: "TICKET_REFUNDED",
+        message: "Tiket sudah direfund dan tidak berlaku untuk check-in.",
+      });
+    }
+
+    // ------------------------------------------------------
     // VALIDASI PEMBAYARAN
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     if (ticket.payment_status !== "Paid") {
       await connection.query(
@@ -476,9 +555,9 @@ const checkInTicket = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // VALIDASI CHECK-IN GANDA
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     if (ticket.check_in === "Sudah") {
       await connection.query(
@@ -508,9 +587,9 @@ const checkInTicket = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // UPDATE CHECK-IN
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     const [updateResult] = await connection.query(
       `
@@ -531,9 +610,9 @@ const checkInTicket = async (req, res) => {
       });
     }
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // SIMPAN RIWAYAT CHECK-IN
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     await connection.query(
       `
@@ -556,9 +635,9 @@ const checkInTicket = async (req, res) => {
 
     await connection.commit();
 
-    // --------------------------------------------------------
+    // ------------------------------------------------------
     // RESPONSE
-    // --------------------------------------------------------
+    // ------------------------------------------------------
 
     return res.status(200).json({
       success: true,
@@ -637,7 +716,6 @@ const deleteTicket = async (req, res) => {
 
 
 
-
 const getCheckInHistory = async (req, res) => {
   try {
     const userId = getUserId(req);
@@ -650,7 +728,6 @@ const getCheckInHistory = async (req, res) => {
       });
     }
 
-    // Validasi role
     if (!["event_organizer", "super_admin"].includes(role)) {
       return res.status(403).json({
         success: false,
@@ -661,7 +738,6 @@ const getCheckInHistory = async (req, res) => {
     const conditions = [];
     const params = [];
 
-    // Event organizer hanya dapat melihat riwayat event miliknya.
     if (role === "event_organizer") {
       conditions.push("e.organizer_id = ?");
       params.push(userId);
@@ -728,7 +804,6 @@ const getCheckInHistory = async (req, res) => {
       total: rows.length,
       history: rows,
     });
-
   } catch (error) {
     return sendServerError(
       res,
@@ -737,6 +812,8 @@ const getCheckInHistory = async (req, res) => {
     );
   }
 };
+
+
 
 module.exports = {
   getAllTickets,

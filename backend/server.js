@@ -89,6 +89,7 @@ const uploadRoutes = require("./routes/uploadRoutes");
 const midtransRoutes = require("./routes/midtransRoutes");
 const seatRoutes = require("./routes/seatRoutes");
 const bannerRoutes = require("./routes/bannerRoutes");
+const refundRoutes = require("./routes/refundRoutes");
 
 // API Routes
 app.use("/api/auth", authRoutes);
@@ -120,6 +121,7 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/seats", seatRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/midtrans", midtransRoutes);
+app.use("/api/refunds", refundRoutes);
 
 // ==============================
 // HEALTH CHECK

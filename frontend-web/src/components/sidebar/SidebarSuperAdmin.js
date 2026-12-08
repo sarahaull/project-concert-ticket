@@ -21,6 +21,7 @@ import {
   Crown,
   Image as ImageIcon,
   Wallet,
+  RotateCcw,
 } from "lucide-react";
 
 const DEFAULT_WIDTH = 260;
@@ -227,7 +228,7 @@ export default function SidebarSuperAdmin() {
     }
   };
 
- 
+
 const menuSections = [
   {
     title: "Menu Utama",
@@ -296,6 +297,11 @@ const menuSections = [
         label: "Pencairan Dana",
         href: "/superadmin/keuangan/pencairan",
         icon: Wallet,
+      },
+      {
+        label: "Refund",
+        href: "/superadmin/keuangan/refund",
+        icon: RotateCcw,
       },
     ],
   },

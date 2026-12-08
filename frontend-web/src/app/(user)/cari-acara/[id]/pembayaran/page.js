@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import {
@@ -19,6 +19,14 @@ import {
   Info,
   RefreshCw,
   Sparkles,
+  MapPin,
+  CalendarDays,
+  ReceiptText,
+  Armchair,
+  Hash,
+  Layers,
+  Wallet,
+  CircleDot,
 } from "lucide-react";
 
 const API_URL = (
@@ -55,8 +63,18 @@ const formatRupiah = (value) =>
     maximumFractionDigits: 0,
   }).format(Number(value) || 0);
 
-const delay = (ms) =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+const formatDateTime = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+};
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const getErrorMessage = (data, fallback) => {
   if (Array.isArray(data?.error)) {
@@ -154,21 +172,15 @@ export default function PembayaranPage() {
           throw new Error("Data checkout tidak valid.");
         }
 
-        const orderCode =
-          parsed.orderCode || parsed.order?.order_code;
+        const orderCode = parsed.orderCode || parsed.order?.order_code;
 
         const snapToken = parsed.payment?.snap_token;
 
         if (!orderCode || !snapToken) {
-          throw new Error(
-            "Kode pesanan atau Snap Token tidak ditemukan."
-          );
+          throw new Error("Kode pesanan atau Snap Token tidak ditemukan.");
         }
 
-        if (
-          parsed.eventId &&
-          String(parsed.eventId) !== eventId
-        ) {
+        if (parsed.eventId && String(parsed.eventId) !== eventId) {
           throw new Error(
             "Data checkout tidak sesuai dengan acara yang dipilih."
           );
@@ -180,10 +192,10 @@ export default function PembayaranPage() {
           );
         }
 
-        if (
-          !Number.isInteger(Number(parsed.quantity)) ||
-          Number(parsed.quantity) < 1
-        ) {
+        const quantity = Number(parsed.quantity);
+        const hasItems = Array.isArray(parsed.items) && parsed.items.length > 0;
+
+        if ((!Number.isInteger(quantity) || quantity < 1) && !hasItems) {
           throw new Error("Jumlah tiket pada checkout tidak valid.");
         }
 
@@ -203,6 +215,8 @@ export default function PembayaranPage() {
           setSelectedMethod(
             preferences[parsed.preferredPaymentMethod] || "QRIS"
           );
+
+          setPaymentResult(normalizeStatus(parsed.paymentStatus));
         }
       } catch (err) {
         console.error("LOAD CHECKOUT ERROR:", err);
@@ -277,14 +291,142 @@ export default function PembayaranPage() {
   }, [checkout]);
 
   const orderCode = checkout?.orderCode || "-";
-  const eventTitle = checkout?.eventTitle || checkout?.order?.event_name || "Event";
-  const category = checkout?.ticketCategoryName || checkout?.order?.ticket_category_name || "Tiket";
-  const quantity = Number(checkout?.quantity) || 1;
 
-  const subtotal = Number(checkout?.subtotal ?? checkout?.order?.subtotal ?? 0);
-  const serviceFee = Number(checkout?.serviceFee ?? checkout?.order?.service_fee ?? 5000);
-  const total = Number(checkout?.total ?? checkout?.order?.total_price ?? subtotal + serviceFee);
-  const seatIds = checkout?.seatIds || checkout?.order?.seat_ids || [];
+  const eventTitle =
+    checkout?.eventTitle || checkout?.order?.event_name || "Event";
+
+  const eventVenue =
+    checkout?.eventVenue ||
+    checkout?.order?.venue_name ||
+    checkout?.order?.venue?.venue_name ||
+    checkout?.order?.venue?.name ||
+    checkout?.order?.location ||
+    "";
+
+  const eventDate =
+    checkout?.eventDate ||
+    checkout?.order?.event_date ||
+    checkout?.order?.date ||
+    checkout?.order?.start_date ||
+    "";
+
+  const eventTime =
+    checkout?.eventTime ||
+    checkout?.order?.event_time ||
+    checkout?.order?.start_time ||
+    checkout?.order?.time ||
+    "";
+
+  const createdAt =
+    checkout?.order?.created_at ||
+    checkout?.createdAt ||
+    checkout?.requestedAt ||
+    "";
+
+  const checkoutItems = useMemo(() => {
+    if (Array.isArray(checkout?.items) && checkout.items.length > 0) {
+      return checkout.items.map((item, index) => ({
+        key: `${item.orderId || item.orderCode || index}`,
+        orderId: item.orderId,
+        orderCode: item.orderCode,
+        categoryName: item.ticketCategoryName || "Tiket",
+        quantity: Number(item.quantity) || 0,
+        subtotal: Number(item.subtotal) || 0,
+        serviceFee: Number(item.serviceFee) || 0,
+        total: Number(item.total) || 0,
+        seatMode: item.seatMode || "GENERAL",
+        selectedSeats: Array.isArray(item.selectedSeats)
+          ? item.selectedSeats
+          : [],
+        seatIds: Array.isArray(item.seatIds) ? item.seatIds : [],
+      }));
+    }
+
+    const quantity = Number(checkout?.quantity) || 1;
+    const subtotal = Number(
+      checkout?.subtotal ?? checkout?.order?.subtotal ?? 0
+    );
+    const serviceFee = Number(
+      checkout?.serviceFee ?? checkout?.order?.service_fee ?? 5000
+    );
+
+    return [
+      {
+        key: "single",
+        orderId: checkout?.order?.id,
+        orderCode,
+        categoryName:
+          checkout?.ticketCategoryName ||
+          checkout?.order?.ticket_category_name ||
+          "Tiket",
+        quantity,
+        subtotal,
+        serviceFee,
+        total: subtotal + serviceFee,
+        seatMode: checkout?.seatMode || checkout?.order?.seat_mode || "GENERAL",
+        selectedSeats: Array.isArray(checkout?.selectedSeats)
+          ? checkout.selectedSeats
+          : [],
+        seatIds: Array.isArray(checkout?.seatIds)
+          ? checkout.seatIds
+          : Array.isArray(checkout?.order?.seat_ids)
+            ? checkout.order.seat_ids
+            : [],
+      },
+    ];
+  }, [checkout, orderCode]);
+
+  const totalQuantity = checkoutItems.reduce(
+    (sum, item) => sum + (Number(item.quantity) || 0),
+    0
+  );
+
+  const subtotal = Number(
+    checkout?.subtotal ??
+      checkout?.order?.subtotal ??
+      checkoutItems.reduce((sum, item) => sum + item.subtotal, 0)
+  );
+
+  const serviceFee = Number(
+    checkout?.serviceFee ??
+      checkout?.order?.service_fee ??
+      checkoutItems.reduce((sum, item) => sum + item.serviceFee, 0)
+  );
+
+  const total = Number(
+    checkout?.total ??
+      checkout?.order?.total_price ??
+      checkout?.order?.total ??
+      subtotal + serviceFee
+  );
+
+  const allSeats = useMemo(
+    () =>
+      checkoutItems.flatMap((item) =>
+        item.selectedSeats.length > 0
+          ? item.selectedSeats.map((seat) => ({
+              key: `${item.key}-${seat.id}`,
+              label:
+                seat.label ||
+                `${seat.row_label || ""}-${seat.seat_number || seat.id}`,
+              section: seat.section || seat.section_name || "",
+              categoryName: item.categoryName,
+            }))
+          : item.seatIds.map((seatId) => ({
+              key: `${item.key}-${seatId}`,
+              label: `Kursi #${seatId}`,
+              section: "",
+              categoryName: item.categoryName,
+            }))
+      ),
+    [checkoutItems]
+  );
+
+  const hasSeatSelection = allSeats.length > 0;
+
+  const paymentMethodLabel =
+    PAYMENT_METHODS.find((method) => method.value === selectedMethod)?.label ||
+    selectedMethod;
 
   const getToken = useCallback(() => {
     if (typeof window === "undefined") return null;
@@ -435,7 +577,9 @@ export default function PembayaranPage() {
     setProcessing(true);
     processingRef.current = true;
     setError("");
-    setMessage("Pembayaran diterima. Memverifikasi transaksi melalui backend...");
+    setMessage(
+      "Pembayaran diterima. Memverifikasi transaksi melalui backend..."
+    );
 
     let lastStatus = "Pending";
 
@@ -642,6 +786,9 @@ export default function PembayaranPage() {
             <p className="mt-1 break-all text-sm font-bold text-slate-800">
               {orderCode}
             </p>
+            <p className="mt-2 text-xs text-slate-500">
+              Total {totalQuantity} tiket · {checkoutItems.length} kategori
+            </p>
             <p className="mt-3 text-2xl font-black text-[#112250] [text-shadow:0_0_15px_rgba(17,34,80,0.2)]">
               {formatRupiah(total)}
             </p>
@@ -739,50 +886,238 @@ export default function PembayaranPage() {
               </div>
             </div>
 
-            <div className="p-6">
-              <div className="rounded-2xl border border-slate-100 bg-[#FBFCFE] p-5">
-                <h3 className="text-base font-bold text-[#14213D]">
+            <div className="space-y-5 p-6 sm:p-8 bg-slate-50/50 rounded-b-[24px]">
+              
+              <div className="relative overflow-hidden rounded-2xl border border-blue-100 bg-gradient-to-br from-white to-blue-50/40 p-5 shadow-sm transition-all hover:shadow-md">
+                <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-blue-100/50 blur-2xl"></div>
+                <h3 className="relative text-lg font-black tracking-tight text-[#14213D]">
                   {eventTitle}
                 </h3>
-                <div className="mt-4 space-y-3.5 text-sm">
-                  <div className="flex justify-between gap-4">
-                    <span className="text-slate-500">Kategori Tiket</span>
-                    <span className="text-right font-semibold text-slate-800">
-                      {category}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-slate-500">Jumlah Tiket</span>
-                    <span className="font-semibold text-slate-800">
-                      {quantity} tiket
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <span className="text-slate-500">Harga Satuan</span>
-                    <span className="font-semibold text-slate-800">
-                      {formatRupiah(quantity > 0 ? subtotal / quantity : 0)}
-                    </span>
-                  </div>
-
-                  {seatIds.length > 0 && (
-                    <div className="border-t border-dashed border-slate-200 pt-4">
-                      <p className="mb-2 text-xs font-semibold text-slate-500">
-                        Kursi Pilihan
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {seatIds.map((seatId) => (
-                          <span
-                            key={seatId}
-                            className="rounded-lg border border-[#DDE4ED] bg-white px-3 py-1.5 text-xs font-bold text-[#112250] shadow-sm"
-                          >
-                            Kursi #{seatId}
-                          </span>
-                        ))}
+                <div className="relative mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {eventDate && (
+                    <div className="flex items-start gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-sm backdrop-blur-sm">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <CalendarDays size={16} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Tanggal</p>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-800">{formatDateTime(eventDate)}</p>
+                      </div>
+                    </div>
+                  )}
+                  {eventTime && (
+                    <div className="flex items-start gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-sm backdrop-blur-sm">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <Clock size={16} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Waktu</p>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-800">{eventTime} WIB</p>
+                      </div>
+                    </div>
+                  )}
+                  {eventVenue && (
+                    <div className="flex items-start gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-sm backdrop-blur-sm sm:col-span-2">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <MapPin size={16} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Lokasi</p>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-800">{eventVenue}</p>
+                      </div>
+                    </div>
+                  )}
+                  {createdAt && (
+                    <div className="flex items-start gap-3 rounded-xl border border-white bg-white/80 p-3 shadow-sm backdrop-blur-sm sm:col-span-2">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <Clock size={16} />
+                      </div>
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Dibuat Pada</p>
+                        <p className="mt-0.5 text-xs font-semibold text-slate-800">{formatDateTime(createdAt)}</p>
                       </div>
                     </div>
                   )}
                 </div>
               </div>
+
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-slate-100 bg-[#F8FAFC] px-5 py-4">
+                  <ReceiptText size={18} className="text-[#112250]" />
+                  <h3 className="text-sm font-bold text-[#14213D]">Rincian Item</h3>
+                </div>
+                
+                <div className="divide-y divide-slate-100">
+                  {checkoutItems.map((item) => (
+                    <div key={item.key} className="p-5 transition-colors hover:bg-slate-50/50">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-base font-black tracking-tight text-[#112250]">
+                            {item.categoryName}
+                          </p>
+                          <p className="mt-1 text-xs font-medium text-slate-500">
+                            {item.quantity} tiket
+                            {item.orderCode ? ` · ${item.orderCode}` : ""}
+                          </p>
+                          
+                          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                            {item.seatMode === "NUMBERED" && (
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-700">
+                                <Armchair size={12} />
+                                Kursi bernomor
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-base font-black text-[#112250]">
+                            {formatRupiah(item.subtotal)}
+                          </p>
+                        </div>
+                      </div>
+
+                      {(item.selectedSeats.length > 0 || item.seatIds.length > 0) && (
+                        <div className="mt-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/80 p-3">
+                          <p className="mb-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                            <Armchair size={12} />
+                            Kursi
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {item.selectedSeats.length > 0 ? (
+                              item.selectedSeats.map((seat) => (
+                                <span
+                                  key={`${item.key}-${seat.id}`}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                                >
+                                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#112250] text-[8px] text-white">
+                                    <Hash size={8} />
+                                  </span>
+                                  {seat.section ? (
+                                    <span className="text-[#526B92]">{seat.section} · </span>
+                                  ) : null}
+                                  <span className="text-[#112250]">
+                                    {seat.label || `${seat.row_label || ""}-${seat.seat_number || seat.id}`}
+                                  </span>
+                                </span>
+                              ))
+                            ) : (
+                              item.seatIds.map((seatId) => (
+                                <span
+                                  key={`${item.key}-${seatId}`}
+                                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-sm"
+                                >
+                                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#112250] text-[8px] text-white">
+                                    <Hash size={8} />
+                                  </span>
+                                  Kursi #{seatId}
+                                </span>
+                              ))
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                  <div className="absolute right-0 top-0 h-16 w-16 translate-x-1/3 -translate-y-1/3 rounded-full bg-blue-50 opacity-50 blur-xl group-hover:bg-blue-100"></div>
+                  <div className="relative flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <Layers size={16} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kategori</p>
+                      <p className="mt-0.5 text-lg font-black text-[#14213D]">{checkoutItems.length}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                  <div className="absolute right-0 top-0 h-16 w-16 translate-x-1/3 -translate-y-1/3 rounded-full bg-blue-50 opacity-50 blur-xl group-hover:bg-blue-100"></div>
+                  <div className="relative flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <Ticket size={16} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Tiket</p>
+                      <p className="mt-0.5 text-lg font-black text-[#14213D]">{totalQuantity}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+                  <div className="absolute right-0 top-0 h-16 w-16 translate-x-1/3 -translate-y-1/3 rounded-full bg-blue-50 opacity-50 blur-xl group-hover:bg-blue-100"></div>
+                  <div className="relative flex items-center gap-2">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                      <Armchair size={16} />
+                    </div>
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Kursi</p>
+                      <p className="mt-0.5 text-lg font-black text-[#14213D]">
+                        {hasSeatSelection ? allSeats.length : "-"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {hasSeatSelection && (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <div className="flex items-center gap-2 border-b border-slate-100 bg-[#F8FAFC] px-5 py-4">
+                    <Armchair size={18} className="text-[#112250]" />
+                    <h3 className="text-sm font-bold text-[#14213D]">Daftar Kursi</h3>
+                  </div>
+                  <div className="p-5">
+                    <div className="flex flex-wrap gap-2.5">
+                      {allSeats.map((seat) => (
+                        <span
+                          key={seat.key}
+                          className="inline-flex items-center gap-2 rounded-xl border border-[#DDE4ED] bg-[#F8FAFC] px-3 py-2 text-[12px] font-bold text-[#112250] shadow-sm transition-all hover:border-[#112250] hover:bg-white hover:shadow-md"
+                        >
+                          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#112250] text-[9px] text-white">
+                            <Hash size={10} />
+                          </span>
+                          {seat.label}
+                          {seat.section ? (
+                            <span className="text-[10px] font-medium text-slate-500">
+                              · {seat.section}
+                            </span>
+                          ) : null}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex items-center gap-2 border-b border-slate-100 bg-[#F8FAFC] px-5 py-4">
+                  <Wallet size={18} className="text-[#112250]" />
+                  <h3 className="text-sm font-bold text-[#14213D]">Rincian Biaya</h3>
+                </div>
+                <div className="p-5">
+                  <div className="space-y-3 text-sm">
+                    <div className="flex justify-between gap-3">
+                      <span className="font-medium text-slate-500">Subtotal</span>
+                      <span className="font-bold text-slate-800">{formatRupiah(subtotal)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span className="font-medium text-slate-500">Biaya Layanan</span>
+                      <span className="font-bold text-slate-800">{formatRupiah(serviceFee)}</span>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-3.5">
+                      <span className="text-sm font-black text-[#14213D]">Total</span>
+                      <span className="text-lg font-black text-[#112250]">
+                        {formatRupiah(total)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
             </div>
           </section>
 
@@ -840,6 +1175,14 @@ export default function PembayaranPage() {
                 );
               })}
             </div>
+
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-slate-100 bg-[#F8FAFC] p-3.5">
+              <Info size={14} className="mt-0.5 shrink-0 text-[#112250]" />
+              <p className="text-[11px] leading-5 text-slate-500">
+                Metode pembayaran akhir tetap ditentukan di jendela Midtrans.
+                Preferensi ini hanya membantu Anda mengingat pilihan awal.
+              </p>
+            </div>
           </section>
 
           <section className="rounded-[24px] border border-[#DDE4ED] bg-[#F8FAFC] p-5 shadow-inner">
@@ -852,7 +1195,9 @@ export default function PembayaranPage() {
                   Transaksi Anda Dilindungi
                 </p>
                 <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                  Pembayaran diproses melalui sistem Midtrans. Konfirmasi akhir transaksi dilakukan oleh backend berdasarkan status pembayaran yang diverifikasi secara aman.
+                  Pembayaran diproses melalui sistem Midtrans. Konfirmasi akhir
+                  transaksi dilakukan oleh backend berdasarkan status pembayaran
+                  yang diverifikasi secara aman.
                 </p>
               </div>
             </div>
@@ -893,15 +1238,21 @@ export default function PembayaranPage() {
                 </span>
               </div>
 
-              <div className="space-y-3.5">
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-slate-500">
-                    {category} × {quantity}
-                  </span>
-                  <span className="font-semibold text-slate-900">
-                    {formatRupiah(subtotal)}
-                  </span>
-                </div>
+              <div className="mb-5 space-y-3.5">
+                {checkoutItems.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex justify-between gap-4 text-sm"
+                  >
+                    <span className="text-slate-500">
+                      {item.categoryName} × {item.quantity}
+                    </span>
+                    <span className="font-semibold text-slate-900">
+                      {formatRupiah(item.subtotal)}
+                    </span>
+                  </div>
+                ))}
+
                 <div className="flex justify-between gap-4 text-sm">
                   <span className="text-slate-500">Biaya Layanan</span>
                   <span className="font-semibold text-slate-900">
@@ -910,7 +1261,7 @@ export default function PembayaranPage() {
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-4 border-t border-dashed border-slate-200 pt-5">
+              <div className="mb-5 flex items-center justify-between gap-4 border-t border-dashed border-slate-200 pt-5">
                 <span className="text-sm font-bold text-[#14213D]">
                   Total Pembayaran
                 </span>
@@ -919,13 +1270,45 @@ export default function PembayaranPage() {
                 </span>
               </div>
 
-              <div className="mt-5 rounded-xl border border-slate-100 bg-[#F8FAFC] p-3.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Kode Pesanan
-                </p>
-                <p className="mt-1 break-all text-xs font-bold text-slate-800">
-                  {orderCode}
-                </p>
+              <div className="space-y-2.5 rounded-xl border border-slate-100 bg-[#F8FAFC] p-3.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Kode Pesanan
+                  </span>
+                  <span className="break-all text-xs font-bold text-slate-800">
+                    {orderCode}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Jumlah Tiket
+                  </span>
+                  <span className="text-xs font-bold text-slate-800">
+                    {totalQuantity} tiket
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Metode
+                  </span>
+                  <span className="text-xs font-bold text-slate-800">
+                    {paymentMethodLabel}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Lingkungan
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                    <CircleDot
+                      size={10}
+                      className={
+                        IS_PRODUCTION ? "text-emerald-500" : "text-amber-500"
+                      }
+                    />
+                    {IS_PRODUCTION ? "Production" : "Sandbox"}
+                  </span>
+                </div>
               </div>
 
               <button
@@ -980,7 +1363,9 @@ export default function PembayaranPage() {
                 <div className="flex items-start gap-2.5">
                   <Info className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                   <p className="text-[11px] font-medium leading-5 text-slate-600">
-                    Status pembayaran akan diverifikasi langsung melalui backend TicketVerse dan Midtrans. Tiket hanya diterbitkan setelah pembayaran dinyatakan berhasil.
+                    Status pembayaran akan diverifikasi langsung melalui backend
+                    TicketVerse dan Midtrans. Tiket hanya diterbitkan setelah
+                    pembayaran dinyatakan berhasil.
                   </p>
                 </div>
               </div>

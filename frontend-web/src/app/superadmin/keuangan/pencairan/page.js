@@ -647,7 +647,7 @@ export default function SuperAdminPencairanPage() {
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white">
                 Saldo Tersedia Platform
               </p>
-              <h2 className="mt-3 break-all text-2xl font-black tracking-tight">
+              <h2 className="mt-3 break-all text-2xl tracking-tight text-white">
                 {formatRupiah(wallet.available_balance)}
               </h2>
             </div>
