@@ -1146,7 +1146,7 @@ export default function TicketsPage() {
             );
           })}
         </div>
-      </div>
+      </div>  
 
       {filteredTickets.length === 0 ? (
         <div className="overflow-hidden rounded-xl border border-[#D8D0C4]/40 bg-white px-5 py-12 text-center shadow-sm">

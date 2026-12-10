@@ -80,9 +80,7 @@ export default function Header() {
     [getPhoto]
   );
 
-  // ==========================================
-  // LOAD PROFIL DARI LOCAL STORAGE DAN BACKEND
-  // ==========================================
+
 
   const loadUser = useCallback(async () => {
     let savedUser = null;
@@ -148,9 +146,7 @@ export default function Header() {
     }
   }, [getToken, normalizeUser]);
 
-  // ==========================================
-  // LISTENER UPDATE PROFIL
-  // ==========================================
+  
 
   useEffect(() => {
     loadUser();
@@ -222,9 +218,7 @@ export default function Header() {
     };
   }, [loadUser, normalizeUser]);
 
-  // ==========================================
-  // USER ID
-  // ==========================================
+
 
   const getUserId = useCallback(() => {
     try {
@@ -246,9 +240,7 @@ export default function Header() {
     }
   }, []);
 
-  // ==========================================
-  // AMBIL NOTIFIKASI
-  // ==========================================
+
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -315,9 +307,7 @@ export default function Header() {
     return () => clearInterval(interval);
   }, [user?.id, fetchNotifications]);
 
-  // ==========================================
-  // JUMLAH NOTIFIKASI BELUM DIBACA
-  // ==========================================
+
 
   const unreadCount = notifications.filter(
     (notification) =>
@@ -326,9 +316,7 @@ export default function Header() {
       notification.is_read === "0"
   ).length;
 
-  // ==========================================
-  // ROLE
-  // ==========================================
+
 
   const getRoleName = () => {
     switch (user?.role) {
@@ -346,9 +334,6 @@ export default function Header() {
     }
   };
 
-  // ==========================================
-  // JUDUL HALAMAN
-  // ==========================================
 
   const getPageTitle = () => {
     if (pathname.includes("/dashboard")) {
@@ -409,9 +394,7 @@ export default function Header() {
     return "Dashboard";
   };
 
-  // ==========================================
-  // URL PROFIL BERDASARKAN ROLE
-  // ==========================================
+ 
 
   const getProfileUrl = () => {
     switch (user?.role) {
@@ -427,9 +410,7 @@ export default function Header() {
     }
   };
 
-  // ==========================================
-  // URL SETTINGS BERDASARKAN ROLE
-  // ==========================================
+
 
   const getSettingsUrl = () => {
     switch (user?.role) {
@@ -445,9 +426,7 @@ export default function Header() {
     }
   };
 
-  // ==========================================
-  // LOGOUT
-  // ==========================================
+
 
   const handleLogout = () => {
     localStorage.removeItem("token");
@@ -464,9 +443,7 @@ export default function Header() {
     router.replace("/login");
   };
 
-  // ==========================================
-  // INISIAL NAMA
-  // ==========================================
+
 
   const getInitial = () => {
     const fullname =
@@ -477,9 +454,6 @@ export default function Header() {
     return fullname.charAt(0).toUpperCase();
   };
 
-  // ==========================================
-  // TOGGLE DROPDOWN
-  // ==========================================
 
   const toggleNotification = () => {
     setNotificationOpen((prev) => !prev);
@@ -495,9 +469,7 @@ export default function Header() {
     setNotificationOpen(false);
   };
 
-  // ==========================================
-  // TANDAI NOTIFIKASI DIBACA
-  // ==========================================
+
 
   const markAsRead = async (notificationId) => {
     try {
@@ -550,9 +522,7 @@ export default function Header() {
     }
   };
 
-  // ==========================================
-  // FORMAT WAKTU NOTIFIKASI
-  // ==========================================
+ 
 
   const formatNotificationTime = (createdAt) => {
     if (!createdAt) return "";
@@ -590,9 +560,7 @@ export default function Header() {
     });
   };
 
-  // ==========================================
-  // ICON NOTIFIKASI
-  // ==========================================
+
 
   const getNotificationIcon = (title = "") => {
     const lowerTitle = title.toLowerCase();
@@ -642,9 +610,7 @@ export default function Header() {
     );
   };
 
-  // ==========================================
-  // TAMPILAN HEADER
-  // ==========================================
+
 
   return (
     <header
